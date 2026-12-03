@@ -168,7 +168,7 @@ function breakdown(type, cur, from, to) {
     else {
       const p = (t.person || '').trim();
       if (p) { key = 'p:' + p.toLowerCase(); e = { name: p, letter: true, c: personColor(p) }; }
-      else { key = 'c:' + c.id; e = { name: c.name, g: c.g, c: c.c }; }
+      else { key = 'c:' + c.id; e = { id: c.id, name: c.name, g: c.g, c: c.c }; }
     }
     const cur0 = map.get(key) || { ...e, v: 0 };
     cur0.v += convT(t, cur);
@@ -183,7 +183,7 @@ function breakdown(type, cur, from, to) {
   }
   return arr;
 }
-const brkTile = (r) => (r.dots ? '<span class="ic letter" style="--c:#8E8E93">•••</span>' : r.badge ? grpBadge(r.badge) : r.letter ? letterTile(r.name, r.c) : ic(r.g, r.c));
+const brkTile = (r) => (r.dots ? '<span class="ic letter" style="--c:#8E8E93">•••</span>' : r.badge ? grpBadge(r.badge) : r.letter ? letterTile(r.name, r.c) : r.id ? catIc(r) : ic(r.g, r.c));
 
 // ================= Rows =================
 function txRow(t, showDate, inAccount) {
@@ -202,7 +202,7 @@ function txRow(t, showDate, inAccount) {
   } else {
     const c = cat(t.type, t.category);
     const g = t.type === 'in' ? grp(t.groupId) : null;
-    tile = g ? grpBadge(g) : ic(c.g, c.c);
+    tile = g ? grpBadge(g) : catIc(c);
     title = t.person || (g ? g.name : c.name);
     if (g) parts.push(g.name + (t.forMonth && t.forMonth !== t.date.slice(0, 7) ? ` · for ${ymLabel(t.forMonth, true)}` : ''));
     else if (t.loan) parts.push(LOAN_WORD[t.loan] || c.name);
@@ -273,15 +273,20 @@ function renderHome() {
     const apartGoals = S.goals.filter((g) => g.apart && goalSaved(g) > 0 && (g.currency === cur || rate));
     if (apartGoals.length) meta.push(`<span class="apart-note">${glyph('shield')}Not counted: ${apartGoals.map((g) => esc(g.name)).join(', ')} · <b class="num">${fmt(apart, cur)}</b></span>`);
     // How it's split: money free to spend, and what each goal's envelope holds.
+    // 3 Dec 2026 (user, picked option A): like iPhone Storage. One bar, then one row per part: dot, name, amount, %.
+    // Biggest on top (Free to spend too, by its amount). Tap a dot to choose that goal's color. No "envelope" word.
     const envs = S.goals.filter((g) => !g.paid && !g.apart && goalSaved(g) > 0 && (g.currency === cur || rate))
-      .map((g) => ({ name: g.name, v: conv(goalSaved(g), g.currency, cur), c: goalIcon(g).c, env: true }));
+      .map((g) => ({ name: g.name, v: conv(goalSaved(g), g.currency, cur), c: goalIcon(g).c, k: 'g:' + g.id }));
     let split = '';
     if (envs.length) {
-      const segs = [{ name: 'Free to spend', v: Math.max(0, bal - envs.reduce((a, e) => a + e.v, 0)), c: 'var(--in)' }, ...envs];
+      const freeV = bal - envs.reduce((a, e) => a + e.v, 0); // below zero: spent more than the free money (shown in red)
+      const segs = [{ name: 'Free to spend', v: Math.max(0, freeV), real: freeV, c: 'var(--in)', k: 'in' }, ...envs].sort((a, b) => b.v - a.v);
       const sum = segs.reduce((a, e) => a + e.v, 0) || 1;
+      const pctOf = (v) => (v <= 0 ? '0%' : v / sum < 0.01 ? '<1%' : Math.round((v / sum) * 100) + '%');
       split = `<div class="label split-h">How it's split</div>
-        <div class="split">${segs.filter((s) => s.v > 0).map((s) => `<i style="width:${((s.v / sum) * 100).toFixed(2)}%;background:${s.c}"></i>`).join('')}</div>
-        <div class="split-leg">${segs.map((s) => `<div><i style="background:${s.c}"></i>${esc(s.name)}${s.env ? '<span class="muted"> · envelope</span>' : ''}<b class="num">${fmt(s.v, cur)}</b></div>`).join('')}</div>`;
+        <div class="split">${segs.filter((x) => x.v > 0).map((x) => `<i style="flex:${Math.max((x.v / sum) * 100, 2.5).toFixed(2)} 1 0;background:${x.c}"></i>`).join('')}</div>
+        <div class="split-leg sl2">${segs.map((x) => `<div><button class="sl-dot" data-act="bc-pick" data-v="${x.k}" aria-label="Color of ${esc(x.name)}" style="--c:${x.c}"></button><span class="sl-n">${esc(x.name)}</span><b class="num"${x.real < 0 ? ' style="color:var(--red,#FF3B30)"' : ''}>${x.real < 0 ? '−' + fmt(-x.real, cur) : fmt(x.v, cur)}</b><small class="sl-p">${x.real < 0 ? '' : pctOf(x.v)}</small></div>`).join('')}</div>
+        ${typeof f3TakeBtn === 'function' ? f3TakeBtn() : ''}`;
     }
     h += `<section class="card hero-card">
       <div class="label">Total balance</div>
@@ -616,7 +621,7 @@ function openCatEntries(id) {
   const list = S.tx.filter((t) => t.type === 'out' && t.category === id && t.date >= info.from && t.date < info.to).sort(sortTx);
   const sum = list.reduce((a, t) => a + convT(t, cur), 0); // (so'm and $ entries together, in the chosen currency)
   openSheet(sheetHead(esc(c.name), '', '<button data-act="close-sheet">Done</button>') + `<div class="sheet-body">
-    <div class="gd-hero">${ic(c.g, c.c, 'lg')}<div class="gd-name num">${fmt(sum, cur)}</div><div class="gd-amt">${info.title} · ${list.length === 1 ? '1 entry' : list.length + ' entries'}</div></div>
+    <div class="gd-hero">${catIc(c, 'lg')}<div class="gd-name num">${fmt(sum, cur)}</div><div class="gd-amt">${info.title} · ${list.length === 1 ? '1 entry' : list.length + ' entries'}</div></div>
     <div class="group" style="margin-top:16px">${list.map((t) => txRow(t, true)).join('')}</div></div>`, null);
 }
 function bindStatsPager() {
@@ -849,8 +854,8 @@ function txHtml() {
     ${isIn && S.groups.length && !BR.on() ? `<div class="form-label">Group</div>
       <div class="grp-pick"><button class="${!d.groupId ? 'on' : ''}" data-act="pick-group" data-v="">No group</button>${S.groups.map((x) => `<button class="${d.groupId === x.id ? 'on' : ''}" data-act="pick-group" data-v="${x.id}" style="--c:${x.color}"><i></i>${esc(x.name)}</button>`).join('')}</div>` : ''}
     ${who}
-    <div class="form-label">Category</div>
-    <div class="cats">${S.cats[d.type].map((c) => `<button class="cat ${d.category === c.id ? 'on' : ''}" data-act="pick-cat" data-v="${c.id}">${ic(c.g, c.c, 'lg')}<span>${esc(c.name)}</span></button>`).join('')}<button class="cat add" data-act="new-cat-inline"><span class="ic lg" style="--c:var(--fill)">${glyph('plus')}</span><span>New</span></button><button class="cat add" data-act="edit-cats-inline"><span class="ic lg" style="--c:var(--fill)">${glyph('pencil')}</span><span>Edit</span></button></div>`;
+    <div class="form-label cats-h">Category<button class="cats-edit" data-act="edit-cats-inline">Edit</button></div>
+    <div class="cats">${S.cats[d.type].map((c) => `<button class="cat ${d.category === c.id ? 'on' : ''}" data-act="pick-cat" data-v="${c.id}">${catIc(c, 'lg')}<span>${esc(c.name)}</span></button>`).join('')}<button class="cat add" data-act="new-cat-inline"><span class="ic lg cat-new">${glyph('plus')}</span><span>New</span></button></div>`;
   } else {
     body = `
     <div class="form-label">From</div>
@@ -885,7 +890,7 @@ function txHtml() {
     </div>
     ${canRepeat(d) && d.repeatOn ? `<p class="hint">${d.fromRepeat ? 'Added automatically each month. Switch off to stop.' : `Added again on the ${ordinal(Number(d.date.slice(8)))} of every month.`}</p>` : ''}
     <div class="actions">
-      <button class="btn" data-act="save-tx" ${ok ? '' : 'disabled'}>${editing ? 'Save changes' : isTr ? 'Save transfer' : isIn ? 'Add money in' : 'Add money out'}</button>
+      <button class="btn ${isTr ? '' : isIn ? 'go-in' : 'go-out'}" data-act="save-tx" ${ok ? '' : 'disabled'}>${editing ? 'Save changes' : isTr ? 'Save transfer' : isIn ? 'Add money in' : 'Add money out'}</button>
       ${editing ? `<button class="btn danger" data-act="del-tx">Delete ${isTr ? 'transfer' : 'entry'}</button>` : ''}
     </div>
   </div>`;
@@ -1244,7 +1249,7 @@ function catsHtml() {
     <div class="seg full">${segButtons('cats-type', [['in', 'Money in'], ['out', 'Money out']], catType)}</div>
     <div class="group sort-list" id="cat-list" style="margin-top:14px">
       ${S.cats[catType].map((c) => `<div class="row sortable" data-sort data-id="${c.id}">
-        <button class="row-link" data-act="edit-cat" data-id="${c.id}">${ic(c.g, c.c)}<div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${(count(c.id) === 1 ? '1 entry' : count(c.id) + ' entries')}</div></div></button>
+        <button class="row-link" data-act="edit-cat" data-id="${c.id}">${catIc(c)}<div class="row-main"><div class="row-title">${esc(c.name)}</div><div class="row-sub">${(count(c.id) === 1 ? '1 entry' : count(c.id) + ' entries')}</div></div></button>
         ${c.id === OTHER_CAT[catType] ? '' : `<button class="cat-del" data-act="del-cat-row" data-id="${c.id}" aria-label="Delete ${esc(c.name)}"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button>`}
         <span class="drag" aria-label="Drag to reorder">${glyph('grip')}</span>
       </div>`).join('')}
@@ -2181,7 +2186,7 @@ function settingsHtml() {
       ${hasDemo() ? action('clear-demo', 'Remove demo data') : action('load-demo', 'Load demo data')}
       ${action('erase', 'Erase all data', 'var(--danger)')}
     </div>
-    <p class="hint" style="text-align:center;margin-top:28px">${S.tx.length} entries · ${S.accounts.length} accounts · ${S.groups.length} groups · ${S.goals.length} goals<br>Budget · version ${APP_VERSION} · updated 20 Nov 2026</p>
+    <p class="hint" style="text-align:center;margin-top:28px">${S.tx.length} entries · ${S.accounts.length} accounts · ${S.groups.length} groups · ${S.goals.length} goals<br>Budget · version ${APP_VERSION} · updated 3 Dec 2026</p>
   </div>`;
 }
 function mountSettings(sh) {

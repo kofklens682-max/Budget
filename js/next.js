@@ -128,7 +128,7 @@ function feeHintNow() { const h = document.getElementById('nx-fee-hint'); if (h 
 function detailHtml(id) {
   const t = S.tx.find((x) => x.id === id); if (!t) return sheetHead('Entry', '', '<button data-act="close-sheet">Done</button>') + '<div class="sheet-body"><p class="hint">This entry was deleted.</p></div>';
   const tr = t.type === 'transfer', c = tr ? null : cat(t.type, t.category), g = grp(t.groupId);
-  const tile = tr ? ic('transfer', TRANSFER_C, 'xl') : ic(c.g, c.c, 'xl'), title = tr ? `${acc(t.account).name} → ${acc(t.toAccount).name}` : t.person || (g ? g.name : c.name);
+  const tile = tr ? ic('transfer', TRANSFER_C, 'xl') : catIc(c, 'xl'), title = tr ? `${acc(t.account).name} → ${acc(t.toAccount).name}` : t.person || (g ? g.name : c.name);
   const amt = tr ? fmt(t.amount, t.currency) : (t.type === 'in' ? '+' : '−') + fmt(t.amount, t.currency);
   const fee = S.tx.find((x) => x.nxFeeOf === t.id), feeFor = t.nxFeeOf && S.tx.find((x) => x.id === t.nxFeeOf);
   const row = (a, b) => `<div class="row field"><span style="flex:1">${a}</span><span class="muted nx-dv">${b}</span></div>`;

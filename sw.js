@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever the app files change so phones pick up the update:
 // the new worker installs, takes over, and the open app reloads into the new version.
-const VERSION = 'budget-v75';
+const VERSION = 'budget-v76';
 const SHARE = 'budget-share'; // a picture or message shared to Budget, until the app picks it up
 const SHELL = [
   './',
@@ -54,6 +54,7 @@ const SHELL = [
   './js/bcolors.js',
   './js/fix30.js',
   './icons-line.js',
+  './js/fix3dec.js',
   './manifest.webmanifest',
   './icons/icon-96.png',
   './icons/icon-192.png',
@@ -62,6 +63,27 @@ const SHELL = [
   './fonts/inter-latin-ext.woff2',
   './fonts/inter-cyrillic.woff2',
   './fonts/inter-cyrillic-ext.woff2',
+  './icons/cat/bills.png',
+  './icons/cat/business.png',
+  './icons/cat/clothes.png',
+  './icons/cat/debt.png',
+  './icons/cat/eating.png',
+  './icons/cat/education.png',
+  './icons/cat/family.png',
+  './icons/cat/fun.png',
+  './icons/cat/gift.png',
+  './icons/cat/gifts.png',
+  './icons/cat/groceries.png',
+  './icons/cat/health.png',
+  './icons/cat/home.png',
+  './icons/cat/lessons.png',
+  './icons/cat/other_in.png',
+  './icons/cat/other_out.png',
+  './icons/cat/phone.png',
+  './icons/cat/refund.png',
+  './icons/cat/salary.png',
+  './icons/cat/sidework.png',
+  './icons/cat/transport.png',
 ];
 
 // '?v=' makes GitHub's servers hand over this version's files, never a copy they kept of the old ones
