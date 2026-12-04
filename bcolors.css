@@ -4,10 +4,13 @@ html .ic{background:var(--c) !important;background-image:none !important}
 html .ic::before,html .ic::after{background-image:none !important}
 /* the + button and the main buttons: the main color, solid */
 html .fab,html.glass .fab{background:var(--accent) !important;background-image:none !important}
-html .btn:not(.ghost):not(.plain):not(.danger):not(.secondary){background-image:none !important;background-color:var(--accent) !important}
+html .btn:not(.ghost):not(.plain):not(.danger):not(.secondary):not(.soft):not(.grey){background-image:none !important;background-color:var(--accent) !important}
 /* 3 Dec 2026 (user: Add money in / out is invisible): the gradient was removed above but no color was put back, so the button was white text on nothing */
 html .btn.go-out:not(.ghost){background-color:var(--out) !important;box-shadow:none !important}
 html .btn.go-in:not(.ghost){background-color:var(--in) !important;box-shadow:none !important}
+/* 4 Dec 2026 (user: goal page, a green button with no words): the rule above also painted the soft and grey buttons green, so "Spend from it" was green text on green */
+html .btn.soft{background:var(--accent-soft) !important;background-image:none !important;color:var(--accent) !important;box-shadow:none !important}
+html .btn.grey{background:var(--fill) !important;background-image:none !important;color:var(--text) !important;box-shadow:none !important}
 html .btn.go-in[disabled],html .btn.go-out[disabled]{opacity:.55 !important}
 
 /* the color picker */
