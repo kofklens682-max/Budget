@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever the app files change so phones pick up the update:
 // the new worker installs, takes over, and the open app reloads into the new version.
-const VERSION = 'budget-v77';
+const VERSION = 'budget-v78';
 const SHARE = 'budget-share'; // a picture or message shared to Budget, until the app picks it up
 const SHELL = [
   './',
@@ -147,3 +147,6 @@ async function takeShare(req) {
   } catch (err) { /* nothing kept: the app just opens */ }
   return Response.redirect(new URL('./?share=1', self.registration.scope).href, 303);
 }
+
+// 4 Dec 2026: the Update button in Settings can tell a waiting version to take over now
+self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
