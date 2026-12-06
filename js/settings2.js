@@ -85,11 +85,11 @@
   const _a = acctSettingsHtml;
   acctSettingsHtml = function () {
     const h = _a.apply(this, arguments); if (!Acct.signedIn()) return h;
-    return h.replace(/(<button class="row field" data-act="acct-now"[^>]*>[\s\S]*?<\/button>)/, `$1<button class="row field" data-act="acct-days"><span style="flex:1;color:var(--accent)">Copies from the last 7 days</span>${I.chev}</button>`);
+    return h.replace(/(<button class="row field" data-act="acct-now"[^>]*>[\s\S]*?<\/button>)/, `$1<button class="row field" data-act="acct-days"><span style="flex:1;color:var(--accent)">Saved copies · daily, weekly, monthly</span>${I.chev}</button>`);
   };
-  const dayRows = (list) => list.length ? `<div class="group">${list.map((d) => `<button class="row" data-act="acct-day" data-v="${d.slot}">${ic('calendar', '#007AFF', 'sm')}<div class="row-main"><div class="row-title">${acctWhen(d.at).split(',')[0]}</div><div class="row-sub">Saved at ${acctWhen(d.at).split(', ')[1] || ''}</div></div>${I.chev}</button>`).join('')}</div>`
+  const dayRows = (list) => list.length ? `<div class="group">${list.map((d) => `<button class="row" data-act="acct-day" data-v="${d.slot}">${ic('calendar', '#007AFF', 'sm')}<div class="row-main"><div class="row-title">${acctWhen(d.at).split(',')[0]}</div><div class="row-sub">${({ day: 'Daily copy', week: 'Weekly copy · 8 weeks kept', month: 'Monthly copy · 12 months kept', safety: 'Kept before a big change', store2: 'Second online store' })[d.kind] || 'Daily copy'} · ${acctWhen(d.at).split(', ')[1] || ''}</div></div>${I.chev}</button>`).join('')}</div>`
     : '<p class="hint" style="text-align:center;margin-top:20px">No daily copies yet. The first one is saved today.</p>';
-  const daysHtml = (inner) => sheetHead('Last 7 days', '<button data-act="acct-back">Back</button>', '') + `<div class="sheet-body"><p class="hint" style="margin:4px 4px 12px">One copy is saved online each day. Tap a day to bring Budget back to how it was then.</p>${inner}</div>`;
+  const daysHtml = (inner) => sheetHead('Saved copies', '<button data-act="acct-back">Back</button>', '') + `<div class="sheet-body"><p class="hint" style="margin:4px 4px 12px">Copies are kept online by day (7), week (8), month (12), before any big change, and in a second online store. Tap one to bring Budget back to how it was then.</p>${inner}</div>`;
   Object.assign(ACTIONS, {
     'acct-days': async () => {
       openSheet(daysHtml('<p class="hint" style="text-align:center;margin-top:20px">Loading…</p>'), null);
