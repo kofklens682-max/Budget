@@ -47,6 +47,13 @@ const weekDate = (i) => addDays(new Date(), i - todayIdx()); // this week's date
 const lessonsIn = (plan) => plan.filter((b) => b.a.kind === 'lesson' && !b.brk);
 const minutesIn = (list) => list.reduce((a, b) => a + b.dur, 0);
 const freeIn = (plan) => minutesIn(plan.filter((b) => b.a.kind === 'free'));
+// A block with commute inside: "Commute 1h 30m · University 10:00–12:00 · Commute 1h 30m" (11 Dec 2026)
+function commuteLine(b) {
+  const pre = b.pre || 0, post = b.post || 0;
+  if (!pre && !post) return '';
+  const p = (t) => `<span class="cm-part">${glyph('car')}Commute ${durText(t)}</span>`;
+  return `<span class="cm-line">${pre ? p(pre) : ''}<span class="cm-main num">${esc(b.a.name)} ${clock(b.from + pre)}–${clock(b.to - post)}</span>${post ? p(post) : ''}</span>`;
+}
 function blockSub(b) {
   if (b.brk) return `${esc(b.brk)} · no lesson`;
   const m = b.a.group ? groupMonth(b.a.group, ymNow()) : null;
@@ -108,7 +115,7 @@ function nowCard(plan) {
     const free = cur.a.kind === 'free';
     return `<section class="card nowc ${free ? 'free' : ''}" style="--c:${free ? 'var(--in)' : cur.a.color}">
       <div class="nc-top"><span class="nc-badge">${free ? 'FREE' : 'NOW'}</span><span class="num">${clock(cur.from)} – ${clock(cur.to)}</span><span class="r num">${durText(cur.to - now)} left</span></div>
-      <div class="nc-name">${free ? 'Free time' : esc(cur.a.name)}</div>
+      <div class="nc-name">${free ? 'Free time' : cur.pre && now < cur.from + cur.pre ? `Commute to ${esc(cur.a.name)}` : cur.post && now >= cur.to - cur.post ? `Commute from ${esc(cur.a.name)}` : esc(cur.a.name)}</div>
       <div class="nc-prog"><i style="width:${Math.round(((now - cur.from) / cur.dur) * 100)}%"></i></div>
       <div class="nc-next">${next ? `Next · <b>${esc(next.a.name)}</b> at ${clock(next.from)}` : 'Nothing else today'}</div>
     </section>`;
@@ -140,8 +147,8 @@ function dayBody(di) {
     if (b.a.kind === 'free') {
       return `<button class="drow free ${cur ? 'now' : ''}" data-act="sched-block" data-id="${b.id}" data-day="${di}"><span class="dt num"><b>${clock(b.from)}</b></span><i class="dbar"></i><span class="dmain">Free · ${durText(b.dur)}</span><span class="dadd" aria-label="Add something here">${glyph('plus')}</span></button>`;
     }
-    const sub = blockSub(b);
-    return `<button class="drow ${cur ? 'now' : ''}${b.brk ? ' brk' : ''}" style="--c:${b.a.color}" data-act="sched-block" data-id="${b.id}" data-day="${di}"><span class="dt num"><b>${clock(b.from)}</b><span>${clock(b.to)}</span></span><i class="dbar"></i><span class="dmain"><b>${esc(b.a.name)}${cur ? '<em>NOW</em>' : ''}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="dd num">${durText(b.dur)}</span></button>`;
+    const sub = blockSub(b), parts = commuteLine(b);
+    return `<button class="drow ${cur ? 'now' : ''}${b.brk ? ' brk' : ''}${parts ? ' joined' : ''}" style="--c:${b.a.color}" data-act="sched-block" data-id="${b.id}" data-day="${di}"><span class="dt num"><b>${clock(b.from)}</b><span>${clock(b.to)}</span></span><i class="dbar"></i><span class="dmain"><b>${esc(b.a.name)}${cur ? '<em>NOW</em>' : ''}</b>${parts}${sub ? `<span>${sub}</span>` : ''}</span><span class="dd num">${durText(b.dur)}</span></button>`;
   }).join('');
   return h + `<section class="card dlist">${rows}</section>
     <div class="dfoot"><button class="link" data-act="sched-copy">Copy ${WEEK[di]} to other days</button></div>`;
@@ -258,29 +265,35 @@ function openBlock(di, id) {
   if (p && p.act !== 'free') {
     const sibs = {};
     WEEK.forEach((_, j) => { const s = j !== di && dayPlan(j).find((b) => sameTime(b, p)); if (s) sibs[j] = s.id; });
-    bdraft = { day: di, id: p.id, act: p.act, oact: p.act, ofrom: p.from, from: p.from, len: p.dur, days: new Set([di]), sibs };
+    const pre = p.pre || 0, post = p.post || 0; // from / len = the activity itself; the commute sits around it
+    bdraft = { day: di, id: p.id, act: p.act, oact: p.act, ofrom: p.from, from: p.from + pre, len: p.dur - pre - post, pre, post, days: new Set([di]), sibs };
   } else {
     // New — or filling a free gap that was tapped.
     const from = p ? p.from : freeSlotFor(di, 60).from;
     const len = Math.min(p ? Math.min(p.dur, 90) : 60, 1440 - from);
-    bdraft = { day: null, id: null, act: defaultAct(), from, len: Math.max(5, len), days: new Set([di]), sibs: {} };
+    bdraft = { day: null, id: null, act: defaultAct(), from, len: Math.max(5, len), pre: 0, post: 0, days: new Set([di]), sibs: {} };
   }
   openSheet(blockHtml(), mountBlock);
 }
 const idOn = (j) => (j === bdraft.day ? bdraft.id : bdraft.sibs[j] || null);
 const dayList = (days) => [...days].sort((a, b) => a - b);
 const dayNames = (days, long) => { const n = dayList(days).map((j) => (long ? WEEK[j] : WK[j])); return n.length > 1 ? `${n.slice(0, -1).join(', ')} & ${n[n.length - 1]}` : n.join(''); };
+// Commute only for your own activities: lesson blocks come from Teacher and would lose it.
+const canCommute = () => bdraft && actView(bdraft.act).kind === 'other';
+const preOf = () => (canCommute() ? bdraft.pre || 0 : 0), postOf = () => (canCommute() ? bdraft.post || 0 : 0);
+const wholeFrom = () => bdraft.from - preOf(), wholeTo = () => bdraft.from + bdraft.len + postOf();
 function blockConflicts() {
-  const d = bdraft, to = d.from + d.len, out = [];
+  const d = bdraft, from = wholeFrom(), to = wholeTo(), out = [];
   for (const j of dayList(d.days)) {
     const own = idOn(j);
-    dayPlan(j).forEach((b) => { if (b.id !== own && b.a.kind !== 'free' && b.from < to && b.to > d.from) out.push({ j, b, whole: b.from >= d.from && b.to <= to }); });
+    dayPlan(j).forEach((b) => { if (b.id !== own && b.a.kind !== 'free' && b.from < to && b.to > from) out.push({ j, b, whole: b.from >= from && b.to <= to }); });
   }
   return out;
 }
 function blockPreview() {
-  const d = bdraft, a = actView(d.act);
-  return `<div class="bp-time num">${clock(d.from)} – ${clock(d.from + d.len)} · ${durText(d.len)}</div><div class="bp-title">${esc(a.name)}</div><div class="bp-sub">${d.days.size ? dayNames(d.days, d.days.size < 3) : 'Tick a day below'}</div>`;
+  const d = bdraft, a = actView(d.act), pre = preOf(), post = postOf();
+  const cm = pre || post ? `<div class="bp-sub">${pre ? `Commute ${durText(pre)} from ${clock(wholeFrom())} · ` : ''}${esc(a.name)} ${clock(d.from)}–${clock(d.from + d.len)}${post ? ` · Commute ${durText(post)} until ${clock(wholeTo())}` : ''}</div>` : '';
+  return `<div class="bp-time num">${clock(wholeFrom())} – ${clock(wholeTo())} · ${durText(wholeTo() - wholeFrom())}</div><div class="bp-title">${esc(a.name)}</div>${cm}<div class="bp-sub">${d.days.size ? dayNames(d.days, d.days.size < 3) : 'Tick a day below'}</div>`;
 }
 function daysHint() {
   const d = bdraft;
@@ -318,6 +331,12 @@ function blockHtml() {
     </div>
     <div class="dur-pick" id="blk-durs" style="margin-top:10px">${[45, 60, 90, 120, 180].map((m) => `<button class="${d.len === m ? 'on' : ''}" data-act="blk-dur" data-v="${m}">${durText(m)}</button>`).join('')}</div>
     <p class="hint">Tap the time to type it, or hold − / + to move in 15-minute steps.</p>
+    ${canCommute() ? `<div class="form-label">Commute</div>
+    <div class="group plain">
+      <div class="row field trow"><span>Before</span>${step('pre', -15, '15 minutes less commute before')}<span class="tval"><b class="num" id="blk-pre-t">${d.pre ? durText(d.pre) : 'None'}</b></span>${step('pre', 15, '15 minutes more commute before')}</div>
+      <div class="row field trow"><span>After</span>${step('post', -15, '15 minutes less commute after')}<span class="tval"><b class="num" id="blk-post-t">${d.post ? durText(d.post) : 'None'}</b></span>${step('post', 15, '15 minutes more commute after')}</div>
+    </div>
+    <p class="hint">The commute joins ${esc(a.name)} into one block: it moves with it, and on a holiday the whole block is crossed out.</p>` : ''}
     <div id="blk-conflict"></div>
     <div class="actions">
       <button class="btn" data-act="blk-save">${editing ? 'Save' : 'Add'}</button>
@@ -331,12 +350,14 @@ const parseTime = (v) => { const [h, m] = String(v).split(':').map(Number); retu
 const snap15 = (x, v) => (v > 0 ? Math.floor(x / 15) * 15 + 15 : Math.ceil(x / 15) * 15 - 15);
 function stepBlock(what, v) {
   const d = bdraft;
-  if (what === 'from') d.from = clamp(snap15(d.from, v), 0, 1440 - d.len);
-  else d.len = clamp(snap15(d.len, v), 15, 1440 - d.from);
+  if (what === 'from') d.from = clamp(snap15(d.from, v), preOf(), 1440 - d.len - postOf());
+  else if (what === 'pre') d.pre = clamp(snap15(d.pre || 0, v), 0, Math.min(360, d.from));
+  else if (what === 'post') d.post = clamp(snap15(d.post || 0, v), 0, Math.min(360, 1440 - d.from - d.len));
+  else d.len = clamp(snap15(d.len, v), 15, 1440 - d.from - postOf());
 }
 function mountBlock(sh) {
   const f = $('#blk-from', sh);
-  const onFrom = () => { if (!f.value) return; bdraft.from = clamp(parseTime(f.value), 0, 1440 - 5); bdraft.len = Math.min(bdraft.len, 1440 - bdraft.from); syncBlock(sh); };
+  const onFrom = () => { if (!f.value) return; bdraft.from = clamp(parseTime(f.value), 0, 1440 - 5); bdraft.pre = Math.min(bdraft.pre || 0, bdraft.from); bdraft.len = Math.max(5, Math.min(bdraft.len, 1440 - bdraft.from - postOf())); syncBlock(sh); };
   f.addEventListener('change', onFrom);
   f.addEventListener('input', onFrom);
   f.addEventListener('click', () => { try { f.showPicker(); } catch (e) { /* the phone opens its own picker */ } });
@@ -363,6 +384,9 @@ function syncBlock(sh) {
   $('#blk-from-t', sh).textContent = clock(d.from);
   $('#blk-from', sh).value = hhmm(d.from);
   $('#blk-len-t', sh).textContent = durText(d.len);
+  const pt = $('#blk-pre-t', sh), qt = $('#blk-post-t', sh);
+  if (pt) pt.textContent = d.pre ? durText(d.pre) : 'None';
+  if (qt) qt.textContent = d.post ? durText(d.post) : 'None';
   $('#blk-days-hint', sh).innerHTML = daysHint();
   $$('#blk-durs button', sh).forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === d.len));
   const del = $('#blk-del', sh);
@@ -416,16 +440,17 @@ function bindDaysSlide() {
   document.addEventListener('click', (e) => { if (e.isTrusted && Date.now() - slidAt < 350 && e.target.closest('.blk-days')) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 // Puts [from, to) on day di for activity act, rebuilding the day around it.
-function paintBlock(di, from, to, act, keepId) {
+// parts = { pre, post }: commute minutes inside [from, to) (11 Dec 2026). A block that gets cut by another one loses its commute.
+function paintBlock(di, from, to, act, keepId, parts) {
   const d = S.schedule.days[di];
   const segs = [];
   for (const b of dayPlan(di)) {
     if (b.id === keepId || b.act === 'free') continue; // free time is rebuilt from the gaps
-    if (b.to <= from || b.from >= to) { segs.push({ id: b.id, act: b.act, from: b.from, to: b.to }); continue; }
+    if (b.to <= from || b.from >= to) { segs.push({ id: b.id, act: b.act, from: b.from, to: b.to, pre: b.pre, post: b.post }); continue; }
     if (b.from < from) segs.push({ id: b.id, act: b.act, from: b.from, to: from });
     if (b.to > to) segs.push({ id: b.from < from ? uid() : b.id, act: b.act, from: to, to: b.to });
   }
-  segs.push({ id: keepId || uid(), act, from, to });
+  segs.push({ id: keepId || uid(), act, from, to, pre: parts && parts.pre, post: parts && parts.post });
   segs.sort((x, y) => x.from - y.from);
   const start = d.blocks.length ? Math.min(d.start, from) : from;
   const end = Math.max(d.blocks.length ? dayEnd(di) : to, to);
@@ -433,7 +458,10 @@ function paintBlock(di, from, to, act, keepId) {
   let t = start;
   for (const sg of segs) {
     if (sg.from > t) blocks.push({ id: uid(), act: 'free', dur: sg.from - t });
-    blocks.push({ id: sg.id, act: sg.act, dur: sg.to - sg.from });
+    const nb = { id: sg.id, act: sg.act, dur: sg.to - sg.from };
+    if (sg.pre > 0) nb.pre = sg.pre;
+    if (sg.post > 0) nb.post = sg.post;
+    blocks.push(nb);
     t = sg.to;
   }
   if (end > t) blocks.push({ id: uid(), act: 'free', dur: end - t });
@@ -461,11 +489,12 @@ function saveBlock() {
   const d = bdraft, to = d.from + d.len;
   if (!d.days.size || d.len < 5) return;
   const before = daysJson();
+  const pre = Math.min(preOf(), d.from), post = Math.min(postOf(), 1440 - to);
   if (d.id && !d.days.has(d.day)) freeUp(d.day, d.id); // moved to other days
-  for (const j of dayList(d.days)) paintBlock(j, d.from, to, d.act, idOn(j));
+  for (const j of dayList(d.days)) paintBlock(j, d.from - pre, to + post, d.act, idOn(j), { pre, post });
   UI.lastAct = d.act;
   save(); buzz(); closeSheet(); render();
-  undoToast(`${actView(d.act).name} · ${dayNames(d.days)} ${clock(d.from)}–${clock(to)}`, dayUndo(before));
+  undoToast(`${actView(d.act).name} · ${dayNames(d.days)} ${clock(d.from)}–${clock(to)}${pre || post ? ' + commute' : ''}`, dayUndo(before));
 }
 function removeBlocks() {
   const days = removeDays(), name = actView(bdraft.oact || bdraft.act).name;

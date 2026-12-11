@@ -12,3 +12,10 @@
 .hol-acts button{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:0;background:var(--card,#fff);font:inherit;font-weight:600;color:inherit;box-shadow:0 0 0 1px var(--sep)}
 .hol-acts button i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .hol-acts button.on{box-shadow:0 0 0 2px #AF52DE;color:#AF52DE}
+/* 11 Dec 2026: commute joined inside a block (js/schedule.js commuteLine) */
+.dmain > .cm-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:3px 0 1px;font-size:12.5px;color:var(--text-2)}
+.cm-part{display:inline-flex;align-items:center;gap:3px;padding:1px 7px 1px 5px;border-radius:999px;background:var(--fill-2,rgba(120,120,128,.12))}
+.cm-part .gl{width:13px;height:13px}
+.cm-main{font-weight:600;color:var(--c)}
+.drow.brk .cm-line{text-decoration:line-through}
+.w3li.brk .n{text-decoration:line-through}

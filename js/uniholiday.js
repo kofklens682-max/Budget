@@ -51,7 +51,7 @@
       <div class="group"><label class="row field"><span>Last day off</span><input type="date" id="hol-to" value="${hd.to}" min="${hd.from}"></label></div>
       <div class="form-label">Which activity</div>
       <div class="hol-acts">${acts.map((a) => `<button class="${hd.acts.includes(a.id) ? 'on' : ''}" style="--c:${actView(a.id).color}" data-act="hol-act" data-v="${a.id}"><i></i>${esc(actView(a.id).name)}</button>`).join('')}</div>
-      <p class="hint">Its blocks stay in your week on those days, greyed out with “Holiday”, and are not counted. Lessons, work and travel stay as they are.</p>
+      <p class="hint">Its blocks stay in your week on those days, greyed out with “Holiday”, and are not counted. Lessons, work and separate travel blocks stay as they are; a commute joined to it is crossed out with it.</p>
       <div class="actions">
         <button class="btn" data-act="hol-save">${editing ? 'Save changes' : 'Set holiday'}</button>
         ${editing ? '<button class="btn danger" data-act="hol-del">End this holiday</button>' : ''}

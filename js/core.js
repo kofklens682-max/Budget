@@ -247,7 +247,13 @@ function normSchedule(s) {
   const days = s.days.map((d) => ({
     start: clamp(Math.round(Number(d && d.start) || 660), 0, 1435),
     blocks: (d && Array.isArray(d.blocks) ? d.blocks : []).filter((b) => b && b.id && b.dur > 0)
-      .map((b) => ({ id: String(b.id), act: ids.has(b.act) ? b.act : 'free', dur: clamp(Math.round(b.dur), 5, 1440) })),
+      .map((b) => {
+        const r = { id: String(b.id), act: ids.has(b.act) ? b.act : 'free', dur: clamp(Math.round(b.dur), 5, 1440) };
+        // 11 Dec 2026: commute inside the block (minutes before / after the activity itself; dur is the whole block)
+        const pre = Math.round(Number(b.pre) || 0), post = Math.round(Number(b.post) || 0);
+        if (r.act !== 'free' && pre >= 0 && post >= 0 && pre + post > 0 && pre + post <= r.dur - 5) { if (pre) r.pre = pre; if (post) r.post = post; }
+        return r;
+      }),
   }));
   return { acts, days };
 }
