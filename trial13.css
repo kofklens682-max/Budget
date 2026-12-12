@@ -1,0 +1,30 @@
+/* 13 Dec 2026: the fixes he chose on the audit page (trial). Loaded last. */
+
+/* D8: the day totals in History: the date stays in capitals, the money is normal ("so'm", not "SO'M") */
+html body .day-head { text-transform: none !important; }
+html body .day-head span:first-child { text-transform: uppercase !important; }
+
+/* D9: a soft fade at the bottom, under the tab bar and the + */
+.t13-fade { position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom, 0px) + 70px); z-index: 29; pointer-events: none;
+  background: linear-gradient(to top, rgba(247,248,252,.72) 0%, rgba(247,248,252,.38) 45%, rgba(247,248,252,0) 100%); transition: opacity .25s; }
+body.sheet-open .t13-fade, html.sheet-open .t13-fade { opacity: 0; }
+
+/* the big +: smooth (no hard 1-pixel inner edge, which looked pixelated on the phone) */
+html body #fab.fab, html.glass body #fab.fab {
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent, #34C759) 62%, white) 0%, var(--accent, #34C759) 48%, color-mix(in srgb, var(--accent, #34C759) 82%, black) 100%) !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.5), inset 0 -3px 6px rgba(0,60,20,.14), 0 0 0 .5px rgba(0,80,30,.22), 0 10px 24px -8px color-mix(in srgb, var(--accent, #34C759) 70%, transparent), 0 2px 6px rgba(0,0,0,.10) !important;
+  border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: translateZ(0); -webkit-tap-highlight-color: transparent;
+}
+html body #fab.fab::before, html body #fab.fab::after { display: none !important; }
+html body #fab.fab svg { stroke-width: 2.5 !important; shape-rendering: geometricPrecision; filter: none !important; }
+
+/* Clear glass tab bar: the old shine layers off (the glass draws its own light); the chosen tab = a soft color pill */
+html.t13-glass body #tabs::before, html.t13-glass body #tabs::after { display: none !important; }
+html.t13-glass body #tabs .tab-ind {
+  background: color-mix(in srgb, var(--accent, #34C759) 16%, rgba(255,255,255,.42)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 .5px color-mix(in srgb, var(--accent, #34C759) 32%, transparent) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* 13 Dec (found while checking): with a 9-digit balance on a narrow phone "so'm" broke in the middle ("so'" / "m"); now it stays whole */
+html body .hero.num > span { white-space: nowrap; }

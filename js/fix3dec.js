@@ -209,13 +209,17 @@ window.f3TakeBtn = function () {
   const toRgb = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
     const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; };
   const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const done = new Map(), busy = new Set();
+  // 13 Dec 2026 (audit B1): each re-colored picture is kept on the phone (like a photo), so it is made once, not on every start
+  // (0.86 s each time before). Made at 128 px (shown at about 44 px), 4 times less work than the full 192 px picture.
+  const LSK = 'f3tint-v1', done = new Map(), busy = new Set(); let store = {};
+  try { store = JSON.parse(localStorage.getItem(LSK) || '{}') || {}; Object.keys(store).forEach((k) => done.set(k, store[k])); } catch (e) { store = {}; }
+  const keep = (k, url) => { store[k] = url; try { localStorage.setItem(LSK, JSON.stringify(store)); } catch (e) { /* phone full: kept for this visit only */ } };
   function make(id, to) {
     const key = id + '|' + to; if (done.has(key) || busy.has(key)) return; busy.add(key);
     const im = new Image();
     im.onload = () => {
       try {
-        const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
+        const cv = document.createElement('canvas'), W = Math.min(128, im.width); cv.width = W; cv.height = Math.round(im.height * W / im.width); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cv.width, cv.height);
         const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, ss = [], ls = [];
         for (let i = 0; i < p.length; i += 4 * 7) { if (p[i + 3] < 200) continue; const [, s, l] = toHsl(p[i], p[i + 1], p[i + 2]); if (s > 0.25) { ss.push(s); ls.push(l); } }
         ss.sort((a, b) => a - b); ls.sort((a, b) => a - b);
@@ -225,7 +229,7 @@ window.f3TakeBtn = function () {
           const ns = gray ? s * 0.08 : Math.min(1, s * (ts / bs)), nl = Math.min(0.97, Math.max(0.03, l + (tl - bl) * (s < 0.12 ? 0.3 : 1)));
           const [r, g, b] = toRgb(th, ns, nl); p[i] = r; p[i + 1] = g; p[i + 2] = b;
         }
-        x.putImageData(d, 0, 0); done.set(key, cv.toDataURL('image/png'));
+        x.putImageData(d, 0, 0); done.set(key, cv.toDataURL('image/png')); keep(key, done.get(key));
         document.querySelectorAll(`img[data-tint="${key}"]`).forEach((el) => { el.src = done.get(key); });
       } catch (e) { /* the picture keeps its own color */ }
       busy.delete(key);

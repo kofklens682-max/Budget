@@ -193,7 +193,7 @@ const defaultAccounts = () => [
 ];
 const FREE_ACT = () => ({ id: 'free', name: 'Free', color: '#8E8E93', kind: 'free', groupId: null });
 const emptySchedule = () => ({ acts: [FREE_ACT()], days: Array.from({ length: 7 }, () => ({ start: 660, blocks: [] })) });
-const defaultSettings = () => ({ currency: 'UZS', rate: null, theme: 'system', pin: null, lastBackup: null, reportSeen: null, schedView: 'day' });
+const defaultSettings = () => ({ currency: 'UZS', rate: null, theme: 'light', pin: null, lastBackup: null, reportSeen: null, schedView: 'day' });
 const blank = () => ({ v: APP_VERSION, rev: 0, accounts: defaultAccounts(), cats: normCats(null), groups: [], schedule: emptySchedule(), tx: [], records: [], goals: [], settings: defaultSettings() });
 // "Records": student payments that were already counted in your balance. They say who paid for which months, and never touch any total (bridge.js).
 const normRecords = (rs) => (Array.isArray(rs) ? rs : []).filter((r) => r && r.id && typeof r.amount === 'number' && r.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') && r.studentId).map((r) => ({ ...r, currency: 'UZS' }));
@@ -914,7 +914,8 @@ const unstashIds = (el) => el.querySelectorAll('[data-kid]').forEach((x) => { x.
 // A tab change: the new page is simply there, and a screen-sized cover the colour of the background fades away
 // over it. Only that one light layer is animated, never the whole (tall) page.
 // The small title at the top shows only when the page is scrolled; set it at once for the page that arrives.
-function syncTopbar() { $('#topbar').classList.toggle('show', window.scrollY > 44); }
+// 13 Dec 2026 (audit B2): the scroll position is read one picture later, not in the middle of the tab change (up to 142 ms there)
+function syncTopbar() { cancelAnimationFrame(syncTopbar.f); syncTopbar.f = requestAnimationFrame(() => $('#topbar').classList.toggle('show', window.scrollY > 44)); }
 function tabVeil() {
   $$('.tab-veil').forEach((x) => x.remove());
   const el = document.createElement('div');
@@ -964,7 +965,7 @@ function prewarmPages() {
   const next = TAB_ORDER.find((t) => t !== UI.tab && !keptFresh(kept[t], t));
   if (!next) return;
   idle(() => {
-    if (sheet || locked || document.hidden || keptFresh(kept[next], next) || next === UI.tab || Date.now() - lastTouch < 1500) { setTimeout(prewarmPages, 1500); return; }
+    if (sheet || locked || document.hidden || keptFresh(kept[next], next) || next === UI.tab || Date.now() - Math.max(lastTouch, lastTouchAt) < 1500) { setTimeout(prewarmPages, 1500); return; }
     const v = $('#view'), tab = UI.tab, nv = document.createElement('main');
     nv.className = 'view building';
     v.after(nv);
@@ -996,7 +997,7 @@ function prewarmPages() {
       kept[next] = { el: nv, y: 0, rev: S.rev, day: todayIso(), t: Date.now(), epoch: keepEpoch, shown: false };
     } else nv.remove();
     setTimeout(prewarmPages, 300);
-  }, { timeout: 3000 });
+  }); // 13 Dec (audit B1/B2): only in a really quiet moment (it was forced after 3 s, even in the middle of a tap)
 }
 let lastTouch = 0, prewarmT = 0;
 // After a change, build the other pages again a little later (when you've stopped tapping).

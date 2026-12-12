@@ -2160,10 +2160,11 @@ function settingsHtml() {
     <div class="group plain" id="rate-box">${rateBoxHtml()}</div>
     <p class="hint">Used to add so'm and dollars together in the currency you chose above — your entries themselves are never changed. With Automatic on, the app takes the official rate of the Central Bank of Uzbekistan by itself (it changes once a day) and checks again every hour while it's open.</p>
 
-    <div class="form-label">Appearance</div>
-    <div class="seg full">${segButtons('set-theme', [['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']], s.theme)}</div>
     <div class="form-label">Look</div>
     <div class="seg full">${segButtons('set-look', [['normal', 'Normal'], ['glass', 'Glass']], lookGet())}</div>
+    <div class="form-label">Tab bar</div>
+    <div class="seg full">${segButtons('set-gstyle', [['new', 'New glass'], ['classic', 'Classic']], (typeof T13_NEW === 'function' && !T13_NEW()) ? 'classic' : 'new')}</div>
+    <p class="hint">New: clear glass, the circle moves like a drop of water. Classic: the glass from before.</p>
 
     <div class="form-label">Privacy</div>
     <div class="group plain">
@@ -2210,11 +2211,11 @@ function mountSettings(sh) {
 // Normal or Glass look: kept on this phone only (a choice about the screen, not about the money)
 function lookGet() { try { return localStorage.getItem('budget-look') === 'glass' ? 'glass' : 'normal'; } catch (e) { return 'normal'; } }
 function applyLook() { document.documentElement.classList.toggle('glass', lookGet() === 'glass'); }
+// 13 Dec 2026 (audit D10, his rule of 9 Dec): Budget is ALWAYS light; the phone's dark mode never changes it, and the switch is gone
 function applyTheme() {
-  const t = S.settings.theme;
-  if (t === 'system') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', t);
-  const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  if (S.settings.theme !== 'light') S.settings.theme = 'light';
+  document.documentElement.setAttribute('data-theme', 'light');
+  const dark = false;
   $('meta[name="theme-color"]').setAttribute('content', dark ? '#13120F' : '#F5F1E6');
 }
 
