@@ -8,7 +8,7 @@
 
 (function () {
   const root = document.documentElement; let raf = 0, flip = 0;
-  window.addEventListener('scroll', () => {
+  if (0) window.addEventListener('scroll', () => { // 14 Dec: the old lens is gone
     if (raf || !root.classList.contains('g2-live')) return;
     raf = requestAnimationFrame(() => { raf = 0; const m = document.querySelector('#g2lens-tabs feDisplacementMap'); if (!m) return;
       if (m._base == null) m._base = +m.getAttribute('scale') || 0; flip ^= 1; m.setAttribute('scale', (m._base + (flip ? 0.02 : 0)).toFixed(2)); });

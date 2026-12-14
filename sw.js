@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever the app files change so phones pick up the update:
 // the new worker installs, takes over, and the open app reloads into the new version.
-const VERSION = 'budget-v82';
+const VERSION = 'budget-v83';
 const SHARE = 'budget-share'; // a picture or message shared to Budget, until the app picks it up
 const SHELL = [
   './',
@@ -58,6 +58,8 @@ const SHELL = [
   './js/t13glass.js',
   './js/trial13.js',
   './trial13.css',
+  './motion.css',
+  './js/motion.js',
   './uniholiday.css',
   './icons-line.js',
   './js/fix3dec.js',

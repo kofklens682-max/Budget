@@ -1,14 +1,14 @@
 /* 17 Nov (Fable, after the user's feedback on the draft). Loaded after next.css. */
 
 /* message / Undo bar: glass pill at the BOTTOM, above the tab bar (it used to cover the page title) */
-html body .toast,html.glass body .toast,html.glass[data-theme="dark"] body .toast{top:auto !important;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translate(-50%,40px);
+html body .toast,html.glass body .toast{top:auto !important;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translate(-50%,40px);
   border-radius:999px !important;padding:12px 18px !important;color:#1C1C1E !important;font-weight:600 !important;
   background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.52)) !important;-webkit-backdrop-filter:blur(18px) saturate(1.8) !important;backdrop-filter:blur(18px) saturate(1.8) !important;
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 0 0 .6px rgba(255,255,255,.6),0 14px 30px -10px rgba(20,60,40,.3),0 2px 6px rgba(20,60,40,.08) !important}
 html body .toast.show{transform:translate(-50%,0)}
 html body .toast .toast-btn{color:#248A3D !important;font-weight:700}
-html[data-theme="dark"] body .toast{color:#fff !important;background:linear-gradient(180deg,rgba(60,60,67,.74),rgba(40,40,46,.6)) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 14px 30px -10px rgba(0,0,0,.6) !important}
-html[data-theme="dark"] body .toast .toast-btn{color:#34C759 !important}
+
+
 
 /* History: one Filter button + an iPhone-style menu */
 .hfbtn{display:flex !important}
@@ -27,7 +27,7 @@ html[data-theme="dark"] body .toast .toast-btn{color:#34C759 !important}
 .fm-i i{width:10px;height:10px;border-radius:50%;flex:none}
 .fm-i.on{color:var(--accent,#34C759);font-weight:700}
 .fm-i svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-html[data-theme="dark"] .fm-menu{background:rgba(44,44,46,.9)}
+
 
 /* Settings: a short menu, each section opens on its own */
 .st-pane[hidden],.st-menu[hidden]{display:none !important}

@@ -35,13 +35,9 @@ input.dp-hide{position:absolute !important;opacity:0 !important;pointer-events:n
 /* Budget: the field pill sits on the right of its row; dark mode */
 .row.field .dp-btn{margin-left:auto;align-self:center}
 .tval input[data-dp]{cursor:pointer}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dp-card{background:rgba(44,44,46,.94);box-shadow:0 24px 60px -14px rgba(0,0,0,.7),inset 0 0 0 .5px rgba(255,255,255,.12)}
-:root:not([data-theme="light"]) .dp-h b,:root:not([data-theme="light"]) .dp-g button,:root:not([data-theme="light"]) .dp-wh div.on,:root:not([data-theme="light"]) .dp-colon,:root:not([data-theme="light"]) .dp-btn{color:#fff}
-:root:not([data-theme="light"]) .dp-g button.on{color:#fff}:root:not([data-theme="light"]) .dp-g button.today:not(.on){color:#007AFF}
-:root:not([data-theme="light"]) .dp-g button:disabled,:root:not([data-theme="light"]) .dp-g span,:root:not([data-theme="light"]) .dp-wh div,:root:not([data-theme="light"]) .dp-title{color:rgba(235,235,245,.4)}
-:root:not([data-theme="light"]) .dp-btn{background:rgba(118,118,128,.24)}:root:not([data-theme="light"]) .dp-foot{border-top-color:rgba(84,84,88,.6)}}
-:root[data-theme="dark"] .dp-card{background:rgba(44,44,46,.94);box-shadow:0 24px 60px -14px rgba(0,0,0,.7),inset 0 0 0 .5px rgba(255,255,255,.12)}
-:root[data-theme="dark"] .dp-h b,:root[data-theme="dark"] .dp-g button,:root[data-theme="dark"] .dp-wh div.on,:root[data-theme="dark"] .dp-colon,:root[data-theme="dark"] .dp-btn{color:#fff}
-:root[data-theme="dark"] .dp-g button.today:not(.on){color:#007AFF}
-:root[data-theme="dark"] .dp-g button:disabled,:root[data-theme="dark"] .dp-g span,:root[data-theme="dark"] .dp-wh div,:root[data-theme="dark"] .dp-title{color:rgba(235,235,245,.4)}
-:root[data-theme="dark"] .dp-btn{background:rgba(118,118,128,.24)}:root[data-theme="dark"] .dp-foot{border-top-color:rgba(84,84,88,.6)}
+
+
+
+
+
+

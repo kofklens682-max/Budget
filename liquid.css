@@ -24,10 +24,7 @@ html .tabs.press .tab-ind {
 .tabs.press button.on > span, .tabs.press button.over > span { transform: translateY(1px) scale(1.1); }
 .tabs.sliding button.on:not(.over) svg { transform: none !important; }
 .tabs.sliding button.on:not(.over) > span { transform: none; }
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .tabs { box-shadow: inset 0 0 0 .6px rgba(255,255,255,.16), inset 0 1.5px 1px -.5px rgba(255,255,255,.3), 0 12px 30px rgba(0,0,0,.4) !important; }
-  html:not([data-theme="light"]) .tab-ind { background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.1) 60%, rgba(255,255,255,.18)) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 2px 2.5px 3px -1px rgba(255,255,255,.4), 0 4px 12px rgba(0,0,0,.4) !important; }
-}
+
 /* Instant taps: no 300 ms wait, no grey flash */
 html, button, a, [data-act], [data-tab], [data-sheet], [data-push] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* 11 Nov 2026: the "reduce motion" switch-off was removed. Battery Saver on the phone reports "reduce motion", and then every page and pop-up appeared at once with no slide. The app always moves the same way now. */

@@ -1,0 +1,65 @@
+/* 14 Dec 2026, the engine's motion: THE SAME FILE in Teacher and Budget, loaded last, so it decides.
+   3 speeds: quick .2s (presses, switches), normal .32s (pop-ups, dialogs, messages), page .42s (sheets, screens).
+   1 curve for everything that opens or closes: the iPhone glide. Only movement and fading are animated (never a size, a shadow
+   or a blur), and nothing behind a pop-up is blurred live: the frosted look is a still color, painted once. */
+:root {
+  --mo-quick: .2s; --mo-norm: .32s; --mo-page: .42s; --mo-close: .34s;
+  --mo-glide: cubic-bezier(.32, .72, 0, 1);
+  --mo-frost: rgba(248, 248, 251, .97);
+}
+
+/* ---------- Teacher: screens slide in from the right; the one below moves back 30% (same speed both ways) ---------- */
+html body .tp-push { transition: transform var(--mo-page) var(--mo-glide) !important; }
+html body .tp-push.prep { transition: none !important; }
+html body .tp-push.gone { transition: transform var(--mo-page) var(--mo-glide) !important; }
+html body .tp-push.f20-zin, html body .tp-push.f20-out { transition: none !important; }
+html body .tp-viewport .tp-page.f20-cur { transition: transform var(--mo-page) var(--mo-glide) !important; }
+
+/* ---------- Teacher: sheets rise, the dim layer fades; closing a little quicker ---------- */
+html body .tp-sheet.show .panel { transition: transform var(--mo-page) var(--mo-glide) !important; }
+html body .tp-sheet.show.dragging .panel, html body .tp-sheet.dragging .panel { transition: none !important; }
+html body .tp-sheet.closing .panel, html body .tp-sheet.show.closing .panel { transition: transform var(--mo-close) var(--mo-glide) !important; }
+html body .tp-sheet .scrim { transition: opacity var(--mo-page) var(--mo-glide) !important; }
+html body .tp-sheet.closing .scrim { transition: opacity var(--mo-close) var(--mo-glide) !important; }
+html body .tp-sheet .panel { overscroll-behavior: contain; }
+
+/* ---------- Budget: sheets, the dim layer, steps inside a sheet ---------- */
+html body .sheet { transition: transform var(--mo-page) var(--mo-glide) !important; }
+html body .sheet.dragging { transition: none !important; }
+html body .overlay { transition: opacity var(--mo-page) var(--mo-glide) !important; touch-action: none; }
+html body .sheet-body { overscroll-behavior: contain; }
+html body .sheet .sheet-body, html body .tp-sheet .panel { -webkit-overflow-scrolling: touch; }
+
+/* ---------- no live blur behind pop-ups, messages and edges: a still frosted color (same look standing still, no work while moving).
+   "html:root:root body" so these win over the older glass rules (html.glass:root ...) ---------- */
+html:root:root body .sheet { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #F4F4F8 !important; }
+html:root:root body :is(.overlay, .scrim, .dlg, .dlg-back, .g2-edge) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root:root body .tp-toast { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(44, 46, 54, .95) !important; }
+html:root:root body :is(.toast, .dlg-box, .fm-menu, .dp-card) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--mo-frost) !important; }
+
+/* ---------- the tab bar: the glass bends (his pick) but nothing on the bar is re-styled while the page scrolls ---------- */
+html body .t13-fade { height: calc(env(safe-area-inset-bottom, 0px) + 64px) !important; background: linear-gradient(to top, rgba(242, 242, 247, .55) 0%, rgba(242, 242, 247, 0) 100%) !important; }
+
+/* ---------- entrances: no row-by-row rising, no charts growing on every visit (work during the slide); one short fade at most ---------- */
+html body .view.enter > *, html body .view.slide > * { animation: none !important; }
+html body .tp-push .nx-list, html body .tp-push .nx-sum, html body .tp-push .nx-wg,
+html body :is(.nx-play, .tp-push) .nx-pbar, html body :is(.nx-play, .tp-push) .nx-col i, html body .tp-push .nx-hcard .bar i,
+html body :is(.nx-play, .tp-push) .nx-sum2 .gl .bar i, html body :is(.nx-play, .tp-push) .nx-orow .bar i, html body .tp-push .ffrg circle.ffr-p, html body :is(.nx-play, .tp-push) .nx-sum2 svg circle,
+html body .h-in, html body .un-hero, html body .un-list, html body .at-hero, html body .at-list .tl-sec, html body .at-mini, html body .bk-hero, html body .bk-body .tp-shelf, html body .bk-body .tp-media, html body .sc-cal,
+html body .h3s .h3s-row, html body .h3s .h3s-tail, html body .h3s .h3s-go, html body .ffsvg .bar, html body .ffseg i, html body .ho-bar i { animation: none !important; }
+
+/* ---------- "Discard changes?" (Motion.ask), the iPhone choice at the bottom ---------- */
+.mo-ask { position: fixed; inset: 0; z-index: 4000; }
+.mo-ask-s { position: absolute; inset: 0; background: rgba(0, 0, 0, .32); opacity: 0; transition: opacity var(--mo-norm) var(--mo-glide); touch-action: none; }
+.mo-ask-b { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-width: 520px; margin: 0 auto; transform: translateY(110%); transition: transform var(--mo-norm) var(--mo-glide); }
+.mo-ask.show .mo-ask-s { opacity: 1; }
+.mo-ask.show .mo-ask-b { transform: none; }
+.mo-ask-box { background: rgba(250, 250, 252, .98); border-radius: 14px; overflow: hidden; margin-top: 8px; text-align: center; }
+.mo-ask-box b { display: block; padding: 14px 16px 2px; font: 600 13px/1.35 -apple-system, system-ui, "Inter", sans-serif; color: #8E8E93; }
+.mo-ask-box span { display: block; padding: 0 16px 13px; font: 13px/1.35 -apple-system, system-ui, "Inter", sans-serif; color: #8E8E93; border-bottom: .5px solid rgba(60, 60, 67, .2); }
+.mo-ask-box button { display: block; width: 100%; border: 0; background: none; padding: 17px; font: 600 18px/1.2 -apple-system, system-ui, "Inter", sans-serif; color: #007AFF; }
+.mo-ask-box button.red { color: #FF3B30; font-weight: 400; }
+.mo-ask-box button:active { background: rgba(0, 0, 0, .06); }
+
+/* ---------- long lists: days far off screen are not laid out or painted until you scroll near them (big History opens and returns faster) ---------- */
+html body #hist-list > .group { content-visibility: auto; contain-intrinsic-size: auto 260px; }

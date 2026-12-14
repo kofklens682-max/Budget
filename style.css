@@ -41,72 +41,8 @@
   --r: 16px;
   --font: "Inter", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --geo-ring: rgba(255,204,0,.38);
-    --geo-t2: rgba(12,129,123,.22);
-    --geo-g2: rgba(52,199,89,.18);
-    --geo-y2: rgba(255,204,0,.18);
-    --geo-t: rgba(12,129,123,.5);
-    --geo-g: rgba(52,199,89,.45);
-    --geo-y: rgba(255,204,0,.5);
-    --bg: #13120F;
-    --card: #1F1D18;
-    --elev: #2A2721;
-    --seg-on: #4A463D;
-    --fill: rgba(255,247,215,.09);
-    --fill-2: rgba(255,247,215,.05);
-    --text: #F5F0E4;
-    --text-2: rgba(245, 240, 228, .62);
-    --text-3: rgba(245, 240, 228, .3);
-    --sep: rgba(255,247,215,.12);
-    --accent: #34C759;
-    --accent-soft: rgba(52,199,89,.18);
-    --in: #248A3D;
-    --out: #C93400;
-    --in-text: #34C759;
-    --danger: #FF3B30;
-    --warn: #FF9500;
-    --grid: #2A2721;
-    --axis: #3A362E;
-    --bar: rgb(31, 29, 24);
-    --overlay: rgba(0, 0, 0, .55);
-    --shadow: none;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --geo-ring: rgba(255,204,0,.38);
-  --geo-t2: rgba(12,129,123,.22);
-  --geo-g2: rgba(52,199,89,.18);
-  --geo-y2: rgba(255,204,0,.18);
-  --geo-t: rgba(12,129,123,.5);
-  --geo-g: rgba(52,199,89,.45);
-  --geo-y: rgba(255,204,0,.5);
-  --bg: #13120F;
-  --card: #1F1D18;
-  --elev: #2A2721;
-  --seg-on: #4A463D;
-  --fill: rgba(255,247,215,.09);
-  --fill-2: rgba(255,247,215,.05);
-  --text: #F5F0E4;
-  --text-2: rgba(245, 240, 228, .62);
-  --text-3: rgba(245, 240, 228, .3);
-  --sep: rgba(255,247,215,.12);
-  --accent: #34C759;
-  --accent-soft: rgba(52,199,89,.18);
-  --in: #248A3D;
-  --out: #C93400;
-  --in-text: #34C759;
-  --danger: #FF3B30;
-  --warn: #FF9500;
-  --grid: #2A2721;
-  --axis: #3A362E;
-  --bar: rgb(31, 29, 24);
-  --overlay: rgba(0, 0, 0, .55);
-  --shadow: none;
-}
+
+
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1131,47 +1067,21 @@ html.glass .dlg-box { background: rgba(255,253,248,.7) !important; -webkit-backd
 html.glass .banner { background-color: rgba(36,138,61,.16) !important; }
 
 /* dark */
-html.glass[data-theme="dark"] { --gloss: linear-gradient(150deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 34%, transparent 55%); --glass-bg: radial-gradient(300px 280px at 100% 4%, rgba(255,204,0,.20) 0, transparent 72%),
-  radial-gradient(340px 320px at -8% 34%, rgba(52,199,89,.24) 0, transparent 72%),
-  radial-gradient(320px 300px at 106% 62%, rgba(12,129,123,.22) 0, transparent 72%),
-  radial-gradient(360px 320px at 24% 100%, rgba(255,204,0,.16) 0, transparent 72%),
-  #13120F; background: #13120F !important; }
-html.glass[data-theme="dark"]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--glass-bg); transform: translateZ(0); }
-html.glass[data-theme="dark"] .tab-veil { background: var(--glass-bg); }
-html.glass[data-theme="dark"] .topbar { background: rgba(19,18,15,.6) !important; }
-html.glass[data-theme="dark"] .overlay { background: rgba(0,0,0,.45); }
-html.glass[data-theme="dark"] .card, html.glass[data-theme="dark"] .banner, html.glass[data-theme="dark"] .mon-card, html.glass[data-theme="dark"] .goal-card, html.glass[data-theme="dark"] .group, html.glass[data-theme="dark"] .acc-card, html.glass[data-theme="dark"] .goal-mini { border-color: rgba(255,255,255,.14); background-color: rgba(255,255,255,.07) !important;
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.22), 0 10px 18px -12px rgba(0,0,0,.6) !important; }
-html.glass[data-theme="dark"] .banner { background-color: rgba(52,199,89,.16) !important; }
-html.glass[data-theme="dark"] .tabs { background: rgba(255,255,255,.09) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 2px 1px -1px rgba(255,255,255,.3), 0 16px 30px -12px rgba(0,0,0,.6) !important; }
-html.glass[data-theme="dark"] .tab-ind { background: rgba(52,199,89,.22) !important; }
-html.glass[data-theme="dark"] .seg { background: rgba(255,255,255,.09) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.2) !important; }
-html.glass[data-theme="dark"] .seg-thumb { background: rgba(255,255,255,.2) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3) !important; }
-html.glass[data-theme="dark"] .icon-btn, html.glass[data-theme="dark"] .fchip, html.glass[data-theme="dark"] .quick button, html.glass[data-theme="dark"] .acc-pick button, html.glass[data-theme="dark"] .grp-pick button, html.glass[data-theme="dark"] .pill-btn, html.glass[data-theme="dark"] .cat, html.glass[data-theme="dark"] .emojis button, html.glass[data-theme="dark"] .search { background: rgba(255,255,255,.09) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
-html.glass[data-theme="dark"] .sheet { background: rgba(31,29,24,.66) !important; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.22), 0 -12px 40px rgba(0,0,0,.5) !important; }
-html.glass[data-theme="dark"] .dlg-box { background: rgba(40,37,31,.72) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 20px 40px -12px rgba(0,0,0,.6) !important; }
-@media (prefers-color-scheme: dark) {
 
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) { --gloss: linear-gradient(150deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 34%, transparent 55%); --glass-bg: radial-gradient(300px 280px at 100% 4%, rgba(255,204,0,.20) 0, transparent 72%),
-  radial-gradient(340px 320px at -8% 34%, rgba(52,199,89,.24) 0, transparent 72%),
-  radial-gradient(320px 300px at 106% 62%, rgba(12,129,123,.22) 0, transparent 72%),
-  radial-gradient(360px 320px at 24% 100%, rgba(255,204,0,.16) 0, transparent 72%),
-  #13120F; background: #13120F !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"])::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--glass-bg); transform: translateZ(0); }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .tab-veil { background: var(--glass-bg); }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .topbar { background: rgba(19,18,15,.6) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .overlay { background: rgba(0,0,0,.45); }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .card, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .banner, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .mon-card, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .goal-card, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .group, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .acc-card, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .goal-mini { border-color: rgba(255,255,255,.14); background-color: rgba(255,255,255,.07) !important;
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.22), 0 10px 18px -12px rgba(0,0,0,.6) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .banner { background-color: rgba(52,199,89,.16) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .tabs { background: rgba(255,255,255,.09) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 2px 1px -1px rgba(255,255,255,.3), 0 16px 30px -12px rgba(0,0,0,.6) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .tab-ind { background: rgba(52,199,89,.22) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .seg { background: rgba(255,255,255,.09) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.2) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .seg-thumb { background: rgba(255,255,255,.2) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.3) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .icon-btn, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .fchip, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .quick button, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .acc-pick button, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .grp-pick button, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .pill-btn, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .cat, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .emojis button, html.glass:not([data-theme="light"]):not([data-theme="dark"]) .search { background: rgba(255,255,255,.09) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.12) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .sheet { background: rgba(31,29,24,.66) !important; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.22), 0 -12px 40px rgba(0,0,0,.5) !important; }
-html.glass:not([data-theme="light"]):not([data-theme="dark"]) .dlg-box { background: rgba(40,37,31,.72) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 20px 40px -12px rgba(0,0,0,.6) !important; }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Glass: a chosen chip and a solid button keep their color (30 Oct 2026). The see-through glass above painted them white,
    so their white text and icons disappeared: the chosen "Cash", the "+" on Goals, the chosen filter and period chips. */

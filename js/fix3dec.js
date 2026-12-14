@@ -217,7 +217,7 @@ window.f3TakeBtn = function () {
   function make(id, to) {
     const key = id + '|' + to; if (done.has(key) || busy.has(key)) return; busy.add(key);
     const im = new Image();
-    im.onload = () => {
+    im.onload = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { // 14 Dec (engine): when the phone is idle, after the opening
       try {
         const cv = document.createElement('canvas'), W = Math.min(128, im.width); cv.width = W; cv.height = Math.round(im.height * W / im.width); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cv.width, cv.height);
         const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, ss = [], ls = [];
@@ -233,7 +233,7 @@ window.f3TakeBtn = function () {
         document.querySelectorAll(`img[data-tint="${key}"]`).forEach((el) => { el.src = done.get(key); });
       } catch (e) { /* the picture keeps its own color */ }
       busy.delete(key);
-    };
+    }), 700);
     im.src = `icons/cat/${id}.png`;
   }
   const _ci = window.catIc;

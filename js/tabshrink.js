@@ -4,7 +4,7 @@
    Both apps shrink the bar with the class g2-down on <html> (liquid.js); when the choice is off, that class is taken away at once. */
 (() => {
   const K = 'tab-shrink', root = document.documentElement;
-  const on = () => { try { return localStorage.getItem(K) !== 'off'; } catch (e) { return true; } };
+  const on = () => false; // 14 Dec (he): the bar never shrinks; the switch is removed
   new MutationObserver(() => { if (!on() && root.classList.contains('g2-down')) root.classList.remove('g2-down'); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   window.tabShrinkOn = on;
   document.addEventListener('click', (e) => {

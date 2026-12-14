@@ -21,7 +21,7 @@
   var root = document.documentElement, a = 0, bar0 = null, down = false;
   // fix19: one class on the bar itself (not on <html>), and only after 28px in one direction: small moves no longer restyle the app
   function setDown(v) { if (v === down) return; down = v; bar0 = bar0 || document.querySelector('.tabs'); if (bar0) bar0.classList.toggle('g2d', v && (!window.tabShrinkOn || window.tabShrinkOn())); }
-  window.addEventListener('scroll', function () {
+  if (0) window.addEventListener('scroll', function () { // 14 Dec: the bar never shrinks, nothing to watch
     var y = window.scrollY || 0;
     if (down) { if (y > a) a = y; else if (a - y > 28 || y <= 60) { setDown(false); a = y; } }
     else if (y < a) a = y; else if (y - a > 28 && y > 60) { setDown(true); a = y; }
@@ -57,8 +57,7 @@
     var ok = window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'url(#a) blur(2px)') && /Chrome\//.test(navigator.userAgent);
     root.classList.toggle('g2-lens', !!ok);
   }
-  setTimeout(lens, 600);
-  window.addEventListener('resize', function () { setTimeout(lens, 200); });
+  // 14 Dec: the old lens is not built any more (the new glass replaced it): no pixel loop at start, no rebuild on resize
 })();
 
 /* 11 Nov 2026 (evening; user: "bring back the glass I liked, the one that bends the picture at the edge"): the lens is ON again,

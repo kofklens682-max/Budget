@@ -10,7 +10,7 @@
 
 /* 13 Dec (he: "the new glass must be optional"): Settings > Tab bar: "New glass" or "Classic" (the glass of before). Kept on this
    phone. Changing it reopens the app once, so everything is drawn fresh. */
-function T13_NEW() { try { return localStorage.getItem('budget-glass-style') !== 'classic'; } catch (e) { return true; } }
+function T13_NEW() { return true; } // 14 Dec: the new glass is the only one (Classic removed)
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-act="set-gstyle"]'); if (!b) return;
   e.preventDefault(); e.stopPropagation();

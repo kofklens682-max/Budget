@@ -541,7 +541,14 @@ function openSheet(html, mount) {
   sh.setAttribute('aria-modal', 'true');
   sh.innerHTML = html;
   root.append(ov, sh);
-  sheet = { ov, sh, hid: uid() };
+  sheet = { ov, sh, hid: uid(), dirty: false };
+  // 14 Dec: a form (it has a Save button) with something typed or changed keeps it: only Save or Cancel close it without asking
+  const mark = () => { if (sheet && sheet.sh === sh) sheet.dirty = true; };
+  sh.addEventListener('input', mark); sh.addEventListener('change', mark);
+  ov.removeAttribute('data-act');
+  ov.addEventListener('click', (e) => { e.stopPropagation(); if (sheetDirty()) Motion.ask().then((ok) => { if (ok) closeSheet(); }); else closeSheet(); });
+  ov.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // the dim layer never scrolls the page
+  Motion.guard(sh);
   sheetSteps = [{ key: sheetKey(html), html, mount }];
   requestAnimationFrame(() => requestAnimationFrame(() => { ov.classList.add('show'); sh.classList.add('show'); }));
   history.pushState({ tab: UI.tab, sheet: sheet.hid, step: 0 }, '');
@@ -559,8 +566,11 @@ function refreshSheet(html, mount) {
   const nb = $('.sheet-body', sheet.sh);
   if (nb) nb.scrollTop = top;
 }
+// 14 Dec: "changed" = something was typed or chosen in a form that has a Save button (Settings switches save at once: they never ask)
+function sheetDirty() { return !!(sheet && sheet.dirty && sheetSteps.some((p) => /data-act="[a-z0-9-]*save/.test(p.html))); }
 function closeSheet() {
   if (!sheet) return;
+  sheet.going = true; // closed by the app (Save, Cancel, Done...): the Back step that follows must not ask
   if (history.state && history.state.sheet === sheet.hid) history.go(-((history.state.step || 0) + 1)); // every step of this sheet at once
   else closeSheetNow();
 }
@@ -588,7 +598,7 @@ function bindSheetGestures(sh, ov) {
     if (inBody && body.scrollTop > 2) return; // content is scrolled: let it scroll back up first
     const ae = document.activeElement;
     if (inBody && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && body.contains(ae)) return; // typing: only the top bar closes the sheet
-    x0 = x; y0 = y; t0 = performance.now(); dy = 0; mode = null;
+    x0 = x; y0 = y; t0 = performance.now(); dy = 0; mode = null; band = sheetDirty();
   };
   const follow = (x, y, e) => {
     if (y0 === null) return;
@@ -601,9 +611,11 @@ function bindSheetGestures(sh, ov) {
     if (mode !== 'drag') return;
     if (e.cancelable) e.preventDefault();
     dy = Math.max(0, ddy);
+    if (band) { sh.style.transform = `translateY(${Motion.band(dy)}px)`; return; } // typed data: it only gives a little
     sh.style.transform = `translateY(${dy}px)`;
     ov.style.opacity = String(Math.max(0.15, 1 - dy / (sh.offsetHeight || 600)));
   };
+  let band = false;
   const release = () => {
     if (y0 === null) return;
     const wasDrag = mode === 'drag';
@@ -611,6 +623,7 @@ function bindSheetGestures(sh, ov) {
     y0 = null; mode = null;
     if (!wasDrag) return;
     sh.classList.remove('dragging');
+    if (band) { sh.style.transform = ''; ov.style.opacity = ''; if (dy > 40) Motion.ask().then((ok) => { if (ok) closeSheet(); }); return; }
     if (dy > Math.min(140, sh.offsetHeight * 0.25) || (speed > 0.55 && dy > 30)) closeSheet();
     else { sh.style.transform = ''; ov.style.opacity = ''; }
   };
@@ -1171,7 +1184,14 @@ window.addEventListener('popstate', (e) => {
     if (step < sheetSteps.length - 1) { sheetSteps.length = step + 1; const p = sheetSteps[step]; sheet.sh.innerHTML = p.html; sheet.sh.classList.remove('swap'); void sheet.sh.offsetWidth; sheet.sh.classList.add('swap'); p.mount && p.mount(sheet.sh); }
     return;
   }
-  if (sheet && st.sheet !== sheet.hid) closeSheetNow();
+  if (sheet && st.sheet !== sheet.hid) {
+    if (!sheet.going && sheetDirty()) { // the phone's Back on a form with typed data: stay, and ask
+      history.pushState({ tab: UI.tab, sheet: sheet.hid, step: sheetSteps.length - 1 }, '');
+      Motion.ask().then((ok) => { if (ok) closeSheet(); });
+      return;
+    }
+    closeSheetNow();
+  }
   const tab = st.tab || 'home';
   if (tab === 'home') pushedTab = false;
   if (tab !== UI.tab) showTab(tab);

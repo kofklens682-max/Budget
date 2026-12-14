@@ -27,7 +27,8 @@
       b._inp = inp; inp._dpb = b; inp.after(b);
     });
   }
-  new MutationObserver((ms) => { for (const m of ms) if (m.addedNodes.length) { enhance(); return; } }).observe(document.documentElement, { childList: true, subtree: true });
+  const DQ = 'input[type="date"]:not([data-dp]),input[type="time"]:not([data-dp])'; // 14 Dec (engine): look only inside what was just added, not the whole app
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; if (n.matches(DQ)) enhance(n.parentNode); else if (n.querySelector(DQ)) enhance(n); } }).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', () => enhance());
 
   let W = null; // the open picker

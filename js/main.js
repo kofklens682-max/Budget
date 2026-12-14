@@ -9,7 +9,6 @@ window.addEventListener('resize', () => {
   clearTimeout(resizeT);
   resizeT = setTimeout(() => { const p = PAGES[UI.tab]; if (p.resize) p.resize(); }, 150);
 });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 let swReg = null;
 let hiddenAt = 0;

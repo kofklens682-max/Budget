@@ -75,8 +75,8 @@ html.glass .tabs.press::before{opacity:1;animation:nxSheen .9s cubic-bezier(.3,.
 /* 16 Nov (user): the tab indicator was white on the white glass bar (invisible) -> a clear green tint (Budget's colour) */
 html body .tabs .tab-ind{background:linear-gradient(180deg,rgba(52,199,89,.26),rgba(52,199,89,.16)) !important;box-shadow:inset 0 0 0 .8px rgba(52,199,89,.28),inset 0 1px 0 rgba(255,255,255,.7),0 4px 12px -4px rgba(36,138,61,.4) !important}
 html body .tabs.press .tab-ind,html body .tabs.sliding .tab-ind{background:linear-gradient(180deg,rgba(52,199,89,.34),rgba(52,199,89,.22)) !important}
-@media (prefers-color-scheme: dark){html:not([data-theme="light"]) body .tabs .tab-ind{background:linear-gradient(180deg,rgba(52,199,89,.34),rgba(52,199,89,.22)) !important;box-shadow:inset 0 0 0 .8px rgba(52,199,89,.35),inset 0 1px 0 rgba(255,255,255,.18) !important}}
-html[data-theme="dark"] body .tabs .tab-ind{background:linear-gradient(180deg,rgba(52,199,89,.34),rgba(52,199,89,.22)) !important;box-shadow:inset 0 0 0 .8px rgba(52,199,89,.35),inset 0 1px 0 rgba(255,255,255,.18) !important}
+
+
 /* Settings, iPhone style (settings2.js) */
 .st2 .row.field{gap:12px}
 .st2 .row .ic.sm{flex:none}

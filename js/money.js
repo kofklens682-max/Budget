@@ -2162,9 +2162,6 @@ function settingsHtml() {
 
     <div class="form-label">Look</div>
     <div class="seg full">${segButtons('set-look', [['normal', 'Normal'], ['glass', 'Glass']], lookGet())}</div>
-    <div class="form-label">Tab bar</div>
-    <div class="seg full">${segButtons('set-gstyle', [['new', 'New glass'], ['classic', 'Classic']], (typeof T13_NEW === 'function' && !T13_NEW()) ? 'classic' : 'new')}</div>
-    <p class="hint">New: clear glass, the circle moves like a drop of water. Classic: the glass from before.</p>
 
     <div class="form-label">Privacy</div>
     <div class="group plain">
@@ -2187,7 +2184,7 @@ function settingsHtml() {
       ${hasDemo() ? action('clear-demo', 'Remove demo data') : action('load-demo', 'Load demo data')}
       ${action('erase', 'Erase all data', 'var(--danger)')}
     </div>
-    <p class="hint" style="text-align:center;margin-top:28px">${S.tx.length} entries · ${S.accounts.length} accounts · ${S.groups.length} groups · ${S.goals.length} goals<br>Budget · version ${APP_VERSION} · updated 11 Dec 2026</p>
+    <p class="hint" style="text-align:center;margin-top:28px">${S.tx.length} entries · ${S.accounts.length} accounts · ${S.groups.length} groups · ${S.goals.length} goals<br>Budget · version ${APP_VERSION} · updated 14 Dec 2026</p>
   </div>`;
 }
 function mountSettings(sh) {

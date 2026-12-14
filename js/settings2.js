@@ -38,7 +38,7 @@
     const on = typeof tabShrinkOn === 'function' ? tabShrinkOn() : true;
     shrink.innerHTML = `<button class="row field" data-tabshrink role="switch" aria-checked="${on}">${tile('phone', '#007AFF')}<div class="row-main"><div class="row-title">Shrink the tab bar</div><div class="row-sub">Smaller while you scroll down</div></div><i class="ts-sw${on ? ' on' : ''}"></i></button>`;
     const bend = document.createElement('div'); bend.className = 'group plain'; bend.innerHTML = window.GlassBend ? GlassBend.html() : '';
-    out.Look = [sub('Appearance'), ...take('Appearance'), shrink, bend];
+    out.Look = [sub('Appearance'), ...take('Appearance')]; // 14 Dec: Shrink / Glass bending removed (bend fixed)
     out.Privacy = take('Privacy'); out.Backup = take('Backup'); out.Data = take('Data');
     Object.keys(secs).forEach((k) => { if (k !== '_top') out[k] = secs[k].nodes; }); // anything new keeps its place at the end
     // 3. the version line becomes "About"

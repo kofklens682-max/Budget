@@ -5,7 +5,8 @@
    (top-left and bottom-right edges) and (3) the soft shade where the curve turns away from the light.
    The bending stays on while a page scrolls, like on iPhone. */
 (function () {
-  const PB = { tint: 'linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08))', blur: 2.4, sat: 1.6, bevel: 20, disp: 50, chroma: 0.16, spec: 1.6, shade: 0.12, rim: 1, // 13 Dec (he: "the edges are a bit dark, make them brighter")
+  // 14 Dec (his pick "Soft + between glass"): a clear bend at the edge, no rainbow (one bending pass instead of three: a third of the work)
+  const PB = { tint: 'linear-gradient(180deg, rgba(255,255,255,.246), rgba(255,255,255,.106))', blur: 2.52, sat: 1.6, bevel: 19.4, disp: 41, chroma: 0, spec: 1.6, shade: 0.12, rim: 1, // 13 Dec (he: "the edges are a bit dark, make them brighter")
     shadow: '0 0 0 .5px rgba(0,0,0,.10), 0 2px 5px rgba(0,0,0,.06), 0 12px 30px rgba(0,0,0,.16)' };
   const NS = 'http://www.w3.org/2000/svg';
   let defs = null; const CACHE = {};
@@ -45,6 +46,7 @@
   function filterFor(id, M, w, h) {
     const S = PB.disp, C = PB.chroma, f = document.createElementNS(NS, 'filter');
     f.setAttribute('id', id); ['x', 'y'].forEach((a) => f.setAttribute(a, '0')); f.setAttribute('width', '100%'); f.setAttribute('height', '100%'); f.setAttribute('color-interpolation-filters', 'sRGB');
+    if (!C) { f.innerHTML = `<feImage href="${M.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${S}" xChannelSelector="R" yChannelSelector="G"/>`; return f; } // no rainbow: one pass
     f.innerHTML = `<feImage href="${M.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
       <feDisplacementMap in="SourceGraphic" in2="m" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="d1"/><feColorMatrix in="d1" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/>
       <feDisplacementMap in="SourceGraphic" in2="m" scale="${S * (1 + C)}" xChannelSelector="R" yChannelSelector="G" result="d2"/><feColorMatrix in="d2" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/>
@@ -101,28 +103,30 @@
   function drop(ind) {
     const bar = ind.parentElement; if (!bar || ind._t13drop) return; ind._t13drop = 1;
     let sx = 1, sy = 1, vx = 0, vy = 0, tx = 1, ty = 1, raf = 0, down = null, lastX = 0, lastT = 0, stretch = 0;
+    // 14 Dec (he): wider to the sides, and a small wobble you can see and feel, never a bouncing bubble
+    const D = { press: 1.3, drag: 1.42, max: 0.1, k: 0.14, damp: 0.68, fade: 0.88, kick: 0.012 }; // settles in ~0.4 s with one small dip (~5%)
     const loop = () => {
-      stretch *= 0.86; // the stretch fades when the finger slows down
+      stretch *= D.fade; // the stretch fades when the finger slows down
       const gx = tx + (down && down.moved ? stretch : 0), gy = ty - (down && down.moved ? stretch * 0.4 : 0);
       // it grows toward the middle of the bar: at the first or last tab it never pokes out past the bar's edge
       // ('scale' works outside the app's own sliding transform, so the point it grows from is put where the pill really is now)
       const m = new DOMMatrixReadOnly(getComputedStyle(ind).transform), w = ind.offsetWidth, at = m.m41 + ind.offsetLeft;
       const f = Math.max(0, Math.min(1, (at + w / 2 - 6) / Math.max(1, bar.clientWidth - 12)));
       ind.style.transformOrigin = `${(m.m41 + f * w).toFixed(1)}px 50%`;
-      vx = (vx + (gx - sx) * 0.2) * 0.74; vy = (vy + (gy - sy) * 0.2) * 0.74; sx += vx; sy += vy;
+      vx = (vx + (gx - sx) * D.k) * D.damp; vy = (vy + (gy - sy) * D.k) * D.damp; sx += vx; sy += vy;
       ind.style.scale = `${sx.toFixed(4)} ${sy.toFixed(4)}`;
       if (!down && Math.abs(sx - 1) < 0.002 && Math.abs(sy - 1) < 0.002 && Math.abs(vx) < 0.001 && Math.abs(vy) < 0.001) { ind.style.scale = ''; ind.style.transformOrigin = ''; sx = sy = 1; raf = 0; return; }
       raf = requestAnimationFrame(loop);
     };
     const go = () => { if (!raf) raf = requestAnimationFrame(loop); };
-    bar.addEventListener('pointerdown', (e) => { if (e.button > 0) return; down = { id: e.pointerId, x0: e.clientX, moved: false }; lastX = e.clientX; lastT = e.timeStamp; tx = 1.2; ty = 1.02; go(); }, { passive: true }); // 13 Dec (he): a press stretches it to the sides
+    bar.addEventListener('pointerdown', (e) => { if (e.button > 0) return; down = { id: e.pointerId, x0: e.clientX, moved: false }; lastX = e.clientX; lastT = e.timeStamp; tx = D.press; ty = 1.02; go(); }, { passive: true }); // 13 Dec (he): a press stretches it to the sides
     bar.addEventListener('pointermove', (e) => {
       if (!down || e.pointerId !== down.id) return;
-      if (!down.moved && Math.abs(e.clientX - down.x0) > 6) { down.moved = true; tx = 1.28; ty = 1.05; } // dragging: a bit more
+      if (!down.moved && Math.abs(e.clientX - down.x0) > 6) { down.moved = true; tx = D.drag; ty = 1.05; } // dragging: a bit more
       const dt = Math.max(8, e.timeStamp - lastT), v = Math.abs(e.clientX - lastX) / dt; lastX = e.clientX; lastT = e.timeStamp;
-      stretch = Math.max(stretch, Math.min(0.07, v * 0.05)); go();
+      stretch = Math.max(stretch, Math.min(D.max, v * D.max * 0.7)); go();
     }, { passive: true });
-    const up = (e) => { if (!down || (e.pointerId !== undefined && e.pointerId !== down.id)) return; down = null; tx = 1; ty = 1; vx -= 0.02; vy += 0.015; go(); };
+    const up = (e) => { if (!down || (e.pointerId !== undefined && e.pointerId !== down.id)) return; down = null; tx = 1; ty = 1; vx -= D.kick; vy += D.kick * 0.75; go(); };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => bar.addEventListener(t, up, { passive: true }));
     window.addEventListener('pointerup', up, { passive: true });
   }
