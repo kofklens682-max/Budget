@@ -247,7 +247,6 @@ function mountGroupForm(sh) {
   });
   blurOnEnter(sh);
   sync();
-  if (!grDraft.id) setTimeout(() => name.focus({ preventScroll: true }), 420);
 }
 function saveGroup() {
   const d = grDraft;

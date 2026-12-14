@@ -539,7 +539,6 @@ function mountActForm(sh) {
   name.addEventListener('input', () => { actDraft.name = name.value; sync(); });
   blurOnEnter(sh);
   sync();
-  if (!actDraft.id) setTimeout(() => name.focus({ preventScroll: true }), 420);
 }
 async function saveAct() {
   const d = actDraft;

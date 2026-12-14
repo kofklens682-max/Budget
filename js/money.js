@@ -290,7 +290,7 @@ function renderHome() {
     }
     h += `<section class="card hero-card">
       <div class="label">Total balance</div>
-      <div class="hero num" id="hero" data-v="${bal}">${heroHtml(bal, cur)}</div>
+      <div class="hero num${Math.abs(bal) >= (cur === 'UZS' ? 1e8 : 1e6) ? ' hero-long' : ''}" id="hero" data-v="${bal}">${heroHtml(bal, cur)}</div>
       ${meta.length ? `<div class="hero-meta">${meta.join('')}</div>` : ''}
       ${split}
       <div class="chart" id="bal-chart"></div>
@@ -822,12 +822,51 @@ function monthChoices(d) {
   if (d.forMonth && !list.includes(d.forMonth)) list[0] = d.forMonth;
   return list.map((m) => [m, ymLabel(m, true)]);
 }
+// ---- 14 Dec (user): the new-entry page is short. On top: amount, the categories you use most, account, "Comes out of";
+// everything else folds under More. "All" opens its own page with every category. ----
+// categories you used most in the last 4 months first (ties keep your own order)
+function catsByUse(type) {
+  const since = iso(addDays(new Date(), -120)), n = {};
+  for (const t of S.tx) if (t.type === type && t.date >= since && t.category) n[t.category] = (n[t.category] || 0) + 1;
+  return S.cats[type].map((c, i) => ({ c, i })).sort((a, b) => (n[b.c.id] || 0) - (n[a.c.id] || 0) || a.i - b.i).map((x) => x.c);
+}
+const catBtn = (d, c, act = 'pick-cat') => `<button class="cat ${d.category === c.id ? 'on' : ''}" data-act="${act}" data-v="${c.id}">${catIc(c, 'lg')}<span>${esc(c.name)}</span></button>`;
+const catNew = `<button class="cat add" data-act="new-cat-inline"><span class="ic lg cat-new">${glyph('plus')}</span><span>New</span></button>`;
+// on the entry page: the 7 you use most + "All"; the chosen one is always in view
+function evCats(d) {
+  const list = catsByUse(d.type), head = list.length <= 8 ? '<div class="form-label cats-h">Category<button class="cats-edit" data-act="edit-cats-inline">Edit</button></div>' : '<div class="form-label">Category</div>'; // with few categories there is no All page, so Edit stays here
+  if (list.length <= 8) return head + `<div class="cats">${list.map((c) => catBtn(d, c)).join('')}${list.length < 8 ? catNew : ''}</div>`;
+  let shown = list.slice(0, 7);
+  const sel = list.find((c) => c.id === d.category);
+  if (sel && !shown.includes(sel)) shown = [...shown.slice(0, 6), sel];
+  return head + `<div class="cats">${shown.map((c) => catBtn(d, c)).join('')}<button class="cat add" data-act="ev-allcats"><span class="ic lg cat-new"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></svg></span><span>All ${list.length}</span></button></div>`;
+}
+// the "All" page: every category in your own order, plus New and Edit; a tap picks it and goes back to the entry
+function catsPageHtml() {
+  const d = draft;
+  return sheetHead('Category', '<button data-act="ev-cats-back">Back</button>', '<button data-act="edit-cats-inline">Edit</button>') + `
+  <div class="sheet-body"><div class="cats ev-allpage">${S.cats[d.type].map((c) => catBtn(d, c, 'ev-cat-pick')).join('')}${catNew}</div>
+  <p class="hint" style="text-align:center">The ones you use most are shown on the entry page.</p></div>`;
+}
+// what is filled in under More, in one short line
+function moreSum(d) {
+  const p = [];
+  if (d.person) p.push(d.person);
+  if (d.loan) p.push(LOAN_WORD[d.loan]);
+  if (d.groupId && grp(d.groupId)) p.push(grp(d.groupId).name);
+  if (d.date !== todayIso()) p.push(dayLabel(d.date));
+  if (d.note) p.push(d.note);
+  if (d.repeatOn) p.push('Every month');
+  if (d.pic) p.push('Screenshot');
+  return p.length ? p.join(' · ') : d.type === 'transfer' ? 'Date, note' : d.type === 'in' ? 'Who gave it, date, note, every month, screenshot' : 'Paid to, date, note, every month, screenshot';
+}
+const hasMore = (d) => !!(d.person || d.loan || d.note || d.pic || d.repeatOn || d.date !== todayIso() || d.tpid);
 function txHtml() {
   const d = draft, editing = !!d.id, isIn = d.type === 'in', isTr = d.type === 'transfer';
   const ok = draftOk(d);
   const exch = d.toCurrency !== d.currency;
   const title = editing ? (isTr ? 'Edit transfer' : 'Edit entry') : isTr ? 'New transfer' : 'New entry';
-  let body = '';
+  let body = '', top = '', more = '';
   if (!isTr) {
     const g = isIn ? grp(d.groupId) : null;
     let who;
@@ -848,14 +887,12 @@ function txHtml() {
         ${people.length ? `<div class="quick">${people.map((p) => `<button data-act="pick-person" data-v="${esc(p)}" class="${p === d.person ? 'on' : ''}">${esc(p)}</button>`).join('')}</div>` : ''}`;
       if (!d.groupId && !d.tpid) who += loanRow(d); // 11 Nov: lent / borrowed (js/loans.js)
     }
-    body = `
-    <div class="form-label">${isIn ? 'Money went to' : 'Paid from'}</div>
-    ${accPicker('pick-acc', d.account)}
-    ${isIn && S.groups.length && !BR.on() ? `<div class="form-label">Group</div>
+    // 14 Dec (user: "the entry page is too long and not quick"): on top only amount, category and account; the rest folds under More
+    top = evCats(d) + `<div class="form-label">${isIn ? 'Money went to' : 'Paid from'}</div>
+    ${accPicker('pick-acc', d.account)}`;
+    more = `${isIn && S.groups.length && !BR.on() ? `<div class="form-label">Group</div>
       <div class="grp-pick"><button class="${!d.groupId ? 'on' : ''}" data-act="pick-group" data-v="">No group</button>${S.groups.map((x) => `<button class="${d.groupId === x.id ? 'on' : ''}" data-act="pick-group" data-v="${x.id}" style="--c:${x.color}"><i></i>${esc(x.name)}</button>`).join('')}</div>` : ''}
-    ${who}
-    <div class="form-label cats-h">Category<button class="cats-edit" data-act="edit-cats-inline">Edit</button></div>
-    <div class="cats">${S.cats[d.type].map((c) => `<button class="cat ${d.category === c.id ? 'on' : ''}" data-act="pick-cat" data-v="${c.id}">${catIc(c, 'lg')}<span>${esc(c.name)}</span></button>`).join('')}<button class="cat add" data-act="new-cat-inline"><span class="ic lg cat-new">${glyph('plus')}</span><span>New</span></button></div>`;
+    ${who}`;
   } else {
     body = `
     <div class="form-label">From</div>
@@ -867,6 +904,7 @@ function txHtml() {
     <div class="seg full">${segButtons('tx-exch', [['same', `Stays in ${unit(d.currency)}`], ['other', `Exchanged to ${unit(OTHER[d.currency])}`]], exch ? 'other' : 'same')}</div>
     ${exch ? `<div class="group plain" style="margin-top:10px"><label class="row field"><span>You got</span><input id="to-amt" inputmode="decimal" placeholder="0" value="${shownAmount(d.toAmount, d.toCurrency)}" autocomplete="off" enterkeyhint="done"><span class="muted" style="min-width:0">${unit(d.toCurrency)}</span></label></div><p class="hint" id="rate-hint"></p>` : ''}`;
   }
+  if (d.more == null) d.more = !!editing && hasMore(d);
   return sheetHead(title, '<button data-act="tx-cancel">Cancel</button>', `<button data-act="save-tx" ${ok ? '' : 'disabled'}>Save</button>`) + `
   <div class="sheet-body">
     ${d.goalSpend && goalById(d.goalSpend) && !editing ? `<div class="blk-warn good" style="margin:0 0 12px">${glyph('receipt')}<div style="flex:1"><b>Paying for “${esc(goalById(d.goalSpend).name)}”</b><span>The expense is recorded and taken from the envelope (${fmt(goalSaved(goalById(d.goalSpend)), goalById(d.goalSpend).currency)} in it). Pay all of it, or just a part.</span>
@@ -877,10 +915,13 @@ function txHtml() {
       <input class="amount-input num" id="amt" inputmode="decimal" placeholder="0" value="${shownAmount(d.amount, d.currency)}" autocomplete="off" enterkeyhint="done" aria-label="Amount" ${d.lesson && d.lines && d.lines.length > 1 ? 'readonly' : ''}>
       <div class="cur-pill"><div class="seg sm">${segButtons('tx-cur', curItems, d.currency)}</div></div>
     </div>
-    ${!editing && d.type === 'out' && !d.goalSpend ? againRow(d) : ''}
+    ${top}${body}
     ${d.type === 'out' && !d.goalSpend ? takeRow(d) : ''}
+    <button class="ev-more-row" data-act="ev-more" aria-expanded="${d.more ? 'true' : 'false'}"><span class="ev-more-t"><b>More</b><small id="ev-more-sum">${esc(moreSum(d))}</small></span><span class="ev-more-chev"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    <div class="ev-more" id="ev-more" ${d.more ? '' : 'hidden'}>
+    ${!editing && d.type === 'out' && !d.goalSpend ? againRow(d) : ''}
+    ${more}
     ${d.type === 'in' && (splitGoals().length || (editing && S.goals.some((g) => g.contribs.some((c) => c.auto === d.id)))) ? splitBox(d) : ''}
-    ${body}
     <div class="form-label">Details</div>
     <div class="group plain">
       <label class="row field"><span>Date</span><input type="date" id="date" value="${d.date}" max="${todayIso()}"></label>
@@ -889,6 +930,7 @@ function txHtml() {
       ${picRow(d)}
     </div>
     ${canRepeat(d) && d.repeatOn ? `<p class="hint">${d.fromRepeat ? 'Added automatically each month. Switch off to stop.' : `Added again on the ${ordinal(Number(d.date.slice(8)))} of every month.`}</p>` : ''}
+    </div>
     <div class="actions">
       <button class="btn ${isTr ? '' : isIn ? 'go-in' : 'go-out'}" data-act="save-tx" ${ok ? '' : 'disabled'}>${editing ? 'Save changes' : isTr ? 'Save transfer' : isIn ? 'Add money in' : 'Add money out'}</button>
       ${editing ? `<button class="btn danger" data-act="del-tx">Delete ${isTr ? 'transfer' : 'entry'}</button>` : ''}
@@ -965,7 +1007,7 @@ function mountTx(sh) {
   blurOnEnter(sh);
   syncTx();
   picFill(sh);
-  if (!draft.id && !draft.amount && !draft.pic) setTimeout(() => amt.focus({ preventScroll: true }), 420);
+  // 14 Dec (user): the keyboard opens only when you tap the amount, never by itself
 }
 // An exchange: what you get at the bank rate (only while "You got" was not typed by hand).
 function fillToAmount() {
@@ -1175,7 +1217,6 @@ function mountAccountForm(sh) {
   usd.addEventListener('input', () => { const r = typedAmount(usd.value, 'USD'); usd.value = r.shown; adraft.opening.USD = r.value; });
   blurOnEnter(sh);
   sync();
-  if (!adraft.id) setTimeout(() => name.focus({ preventScroll: true }), 420);
 }
 function saveAccount() {
   const d = adraft;
@@ -1303,7 +1344,6 @@ function mountCatForm(sh) {
   name.addEventListener('input', () => { cdraft.name = name.value; sync(); });
   blurOnEnter(sh);
   sync();
-  if (!cdraft.id) setTimeout(() => name.focus({ preventScroll: true }), 420);
 }
 function catBack() { const b = cdraft && cdraft.back; if (b) b(); else openCats(cdraft.type); }
 function saveCat() {
@@ -1618,7 +1658,6 @@ function mountMove(sh) {
     syncMove(sh);
   });
   blurOnEnter(sh);
-  setTimeout(() => inp.focus({ preventScroll: true }), 420);
 }
 // An amount typed in the other currency lands a little off after converting: within one cent (or
 // one so'm) of all the free money, all that's in the goal or what's left, it means exactly that.
@@ -2434,6 +2473,16 @@ Object.assign(ACTIONS, {
   'pick-from': (a, v) => { draft.account = v; pick(a, '.acc-pick'); syncTx(); },
   'pick-to': (a, v) => { draft.toAccount = v; pick(a, '.acc-pick'); syncTx(); },
   'pick-cat': (a, v) => { draft.category = v; pick(a, '.cats'); },
+  'ev-allcats': () => openSheet(catsPageHtml(), null),
+  'ev-cat-pick': (a, v) => { draft.category = v; reopenTx(); },
+  'ev-cats-back': () => reopenTx(),
+  'ev-more': (a, v, force) => {
+    const box = document.getElementById('ev-more'), row = document.querySelector('.ev-more-row'); if (!box || !row) return;
+    draft.more = force ? true : !draft.more;
+    box.hidden = !draft.more; row.setAttribute('aria-expanded', draft.more ? 'true' : 'false');
+    const sum = document.getElementById('ev-more-sum'); if (sum) sum.textContent = moreSum(draft);
+    if (draft.more && !force) requestAnimationFrame(() => row.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  },
   'pick-person': (a, v) => { draft.person = v; $('#person').value = v; pick(a, '.quick'); },
   'pick-group': (a, v) => {
     const g = grp(v);

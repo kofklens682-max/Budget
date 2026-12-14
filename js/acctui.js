@@ -127,8 +127,7 @@ function mountAcct(sh) {
   const u = $('#ac-user', sh);
   if (u) u.addEventListener('input', () => { AC.user = u.value; });
   $$('input', sh).forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ACTIONS['acct-go'](); } }));
-  const first = $('input', sh);
-  if (first && !first.value) setTimeout(() => first.focus({ preventScroll: true }), 420);
+  // 14 Dec (user): the keyboard opens only when a field is tapped
 }
 function acctError(msg) {
   AC.busy = false;

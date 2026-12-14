@@ -49,7 +49,7 @@ function mountSplit(sh) {
   const paint = () => { $('#sp-note', sh).innerHTML = spNote(); };
   el.addEventListener('input', () => { const r = typedAmount(el.value, splitEdit.cur); el.value = r.shown; splitEdit.value = el.value === '' ? null : r.value; paint(); });
   if (sw) sw.addEventListener('change', () => { splitEdit.from = sw.checked; paint(); });
-  blurOnEnter(sh); setTimeout(() => el.focus({ preventScroll: true }), 500);
+  blurOnEnter(sh);
 }
 Object.assign(ACTIONS, {
   'split-change': (a, v, id) => { splitEdit = { aid: id, cur: v, value: null, from: somRate() > 0 }; openSheet(splitChangeHtml(), mountSplit); },

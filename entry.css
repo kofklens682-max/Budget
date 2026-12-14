@@ -1,0 +1,23 @@
+/* 14 Dec (user): "so'm" broke into "so'" + "m" under a 9-digit balance on a narrow phone: the unit never breaks, big totals get a bit smaller */
+html body .hero.num { word-break: normal; overflow-wrap: normal; }
+html body .hero.num small { white-space: nowrap; }
+html body .hero.num.hero-long { font-size: 36px; }
+
+/* 14 Dec entry trial: the "More" row of the new-entry page (all three styles) */
+.ev-more-row { display: flex; align-items: center; gap: 10px; width: 100%; margin: 18px 0 0; padding: 13px 14px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); text-align: left; color: var(--text); }
+.ev-more-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ev-more-t b { font-size: 16px; font-weight: 600; }
+.ev-more-t small { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-more-chev { display: flex; color: var(--text-3, #C7C7CC); transition: transform .25s cubic-bezier(.32,.72,0,1); }
+.ev-more-chev .gl { width: 18px; height: 18px; }
+.ev-more-row[aria-expanded="true"] .ev-more-chev { transform: rotate(90deg); }
+.ev-more[hidden] { display: none !important; }
+
+/* compact entry page: amount in the middle, smaller gaps */
+.sheet:has(.ev-more-row) .amount-box { padding: 8px 0 2px; }
+.sheet:has(.ev-more-row) .amount-input { font-size: 44px; }
+.sheet:has(.ev-more-row) .cur-pill { margin-top: 4px; }
+.sheet:has(.ev-more-row) .form-label { margin-top: 16px; }
+.sheet:has(.ev-more-row) .cats { row-gap: 12px !important; padding: 12px 6px; }
+/* the All categories page */
+.sheet .cats.ev-allpage { margin-top: 8px; }

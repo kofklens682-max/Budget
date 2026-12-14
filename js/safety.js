@@ -86,7 +86,7 @@ function quickHtml() {
 function mountQuick(sh) {
   const amt = $('#q-amt', sh); amt.addEventListener('input', () => { const r = typedAmount(amt.value, quick.currency); amt.value = r.shown; quick.amount = r.value; });
   $('#q-note', sh).addEventListener('input', (e) => { quick.note = e.target.value; });
-  blurOnEnter(sh); setTimeout(() => amt.focus(), 350);
+  blurOnEnter(sh);
 }
 function openQuick(type) { quick = { type: type || 'out', amount: 0, currency: sfCurs()[0] || S.settings.currency, account: UI.lastAcc && UI.lastAcc[type || 'out'] && isOpenAcc(UI.lastAcc[type || 'out']) ? UI.lastAcc[type || 'out'] : openAccs()[0].id, note: '' }; openSheet(quickHtml(), mountQuick); }
 
