@@ -224,6 +224,6 @@ setTimeout(() => { try { render(); } catch (e) { /* first draw is fine */ } }, 5
   // one line for the name, the amount goes to the small line under it: "350 000 so'm · 1B · Nov" (it was cut off before)
   const tidy = (el) => el.querySelectorAll('.br-line .br-lh').forEach((h) => { if (h._t) return; h._t = 1; const b = h.querySelector('b'), sm = h.querySelector('small'); if (!b || !sm) return;
     const m = b.textContent.match(/^(?:Removed in Teacher: )?(.*?) · (.+ so.m)$/); if (!m) return; const parts = sm.textContent.split(' · ');
-    b.textContent = (b.textContent.startsWith('Removed') ? 'Removed: ' : '') + m[1]; sm.textContent = [m[2], parts[0], (parts[1] || '').replace(/ \d{4}$/, '').slice(0, 3)].filter(Boolean).join(' · '); });
+    b.textContent = (b.textContent.startsWith('Removed') ? 'Removed: ' : '') + m[1]; sm.textContent = [m[2], parts[0], ((q) => (/^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(q) ? q.slice(0, 3) : q))((parts[1] || '').replace(/ \d{4}$/, ''))].filter(Boolean).join(' · '); });
   new MutationObserver(() => { const s = document.querySelector('.sheet'); if (s && s.querySelector('.br-line')) { fix(s); tidy(s); } }).observe(document.getElementById('sheet-root') || document.body, { childList: true, subtree: true });
 }

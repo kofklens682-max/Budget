@@ -485,9 +485,9 @@ const BR = (() => {
   function inboxHtml() {
     const l = tbList(), accs = openAccs(), a = inAccId(), adds = l.filter((x) => x.op === 'add');
     const row = (x) => x.op === 'add'
-      ? `<div class="br-line"><div class="br-lh">${letterTile(x.person || '?', '#34C759')}<div class="tx"><b>${esc(x.person)} · ${money(x.amount)} so'm</b><small>${esc(x.group)} · ${esc(mName(x.m))} · marked ${shortDate(x.date)}</small></div></div>
+      ? `<div class="br-line"><div class="br-lh">${letterTile(x.person || '?', '#34C759')}<div class="tx"><b>${esc(x.person)} · ${money(x.amount)} so'm</b><small>${esc(x.group)} · ${x.what ? esc(x.what) : esc(mName(x.m))} · marked ${shortDate(x.date)}</small></div></div>
          <div class="br-two"><button class="br-yes" data-act="tb-add" data-v="${esc(x.id)}">Add to my balance</button><button data-act="tb-skip" data-v="${esc(x.id)}">Already counted</button></div></div>`
-      : `<div class="br-line del"><div class="br-lh">${letterTile(x.person || '?', '#FF3B30')}<div class="tx"><b>Removed in Teacher: ${esc(x.person)} · ${money(x.amount)} so'm</b><small>${esc(x.group)} · ${esc(mName(x.m))}</small></div></div>
+      : `<div class="br-line del"><div class="br-lh">${letterTile(x.person || '?', '#FF3B30')}<div class="tx"><b>Removed in Teacher: ${esc(x.person)} · ${money(x.amount)} so'm</b><small>${esc(x.group)} · ${x.what ? esc(x.what) : esc(mName(x.m))}</small></div></div>
          <div class="br-two"><button class="br-no" data-act="tb-take" data-v="${esc(x.id)}">Take it out of my balance</button><button data-act="tb-skip" data-v="${esc(x.id)}">Keep it</button></div></div>`;
     return sheetHead('From the Teacher app', '<button data-act="close-sheet">Later</button>', '') + `<div class="sheet-body">
       <p class="hint" style="margin-top:0">You marked these payments in the Teacher app. Add the new money to your balance. If the money is already in Budget, tap Already counted: nothing is added. ${splitGoals().length ? 'New money is shared into your goals by their percentages, like an entry you type yourself.' : ''}</p>
@@ -498,8 +498,10 @@ const BR = (() => {
   function tbAdd(x) {
     const f = x.sid ? findTid(x.sid) : null, a = inAccId();
     if (S.tx.some((t) => t.tpid === x.id)) return; // never twice
-    const rec = { id: uid(), tpid: x.id, type: 'in', amount: Math.round(+x.amount), currency: 'UZS', account: a, date: /^\d{4}-\d\d-\d\d$/.test(x.date || '') ? x.date : todayIso(), note: `${x.group} · ${mName(x.m)} fee`, createdAt: Date.now(),
-      person: x.person || '', category: lessonCat() || OTHER_CAT.in, groupId: f ? f.g.id : null, studentId: f ? f.s.id : null, forMonth: x.m, alloc: [{ m: x.m, amount: Math.round(+x.amount) }] };
+    const rec = { id: uid(), tpid: x.id, type: 'in', amount: Math.round(+x.amount), currency: 'UZS', account: a, date: /^\d{4}-\d\d-\d\d$/.test(x.date || '') ? x.date : todayIso(), note: x.what ? `${x.what} · ${x.group}` : `${x.group} · ${mName(x.m)} fee`, createdAt: Date.now(),
+      person: x.person || '', category: lessonCat() || OTHER_CAT.in, groupId: f && !x.what ? f.g.id : null, studentId: f && !x.what ? f.s.id : null,
+      // 21 Dec: an extra charge (a book, a trip) is not a month's fee: no month, so it never counts as tuition
+      ...(x.what ? {} : { forMonth: x.m, alloc: [{ m: x.m, amount: Math.round(+x.amount) }] }) };
     // 6 Nov 2026 (user): money that comes from the Teacher app is shared into the goals by their % exactly like an entry typed here
     const plan = splitPlan(rec); S.tx.push(rec); const sp = applySplit(rec, plan);
     UI.lastAcc.in = a;
