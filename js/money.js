@@ -202,7 +202,7 @@ function txRow(t, showDate, inAccount) {
   } else {
     const c = cat(t.type, t.category);
     const g = t.type === 'in' ? grp(t.groupId) : null;
-    tile = g ? grpBadge(g) : catIc(c);
+    tile = g ? grpBadge(g) : window.catIc ? catIc(c) : ""; // 23 Dec: Home can be drawn before the icons file has loaded (slow start)
     title = t.person || (g ? g.name : c.name);
     if (g) parts.push(g.name + (t.forMonth && t.forMonth !== t.date.slice(0, 7) ? ` · for ${ymLabel(t.forMonth, true)}` : ''));
     else if (t.loan) parts.push(LOAN_WORD[t.loan] || c.name);

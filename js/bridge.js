@@ -358,9 +358,11 @@ const BR = (() => {
     let rows = g.students.filter((s) => !s.gone && (!T2 || s.tid)).map((s) => {
       const ps = (I.sid.get(s.id) || []).filter((t) => allocOf(t).some((a) => a.m === ym)).sort(sortTx);
       ps.forEach((t) => { used.add(t.id); pays.push({ ...t, amount: allocOf(t).filter((a) => a.m === ym).reduce((q, a) => q + a.amount, 0) }); });
-      const due = s.tid ? charge(s.tid, ym) : null;
+      let due = s.tid ? charge(s.tid, ym) : null;
       if (T2) { // who paid = exactly what the Teacher app says (ticks marked "already counted" included)
-        const paid = (r0.cov[s.tid] || {})[ym] || 0, marked = (r0.paid[s.tid] || {})[ym] || 0, ts = r0.st && (r0.st[s.tid] || {})[ym];
+        const mv = ((r0.mv || {})[s.tid] || {})[ym] || 0; // 23 Dec: overpaid money moved to another month (− came in, + went out)
+        if (due != null) due = Math.max(0, due + mv);
+        const paid = Math.max(0, ((r0.cov[s.tid] || {})[ym] || 0) + mv), marked = (r0.paid[s.tid] || {})[ym] || 0, ts = r0.st && (r0.st[s.tid] || {})[ym];
         const status = ts ? ({ paid: 'paid', credit: 'paid', prepaid: 'paid', part: 'part', unpaid: 'none', free: 'free' })[ts] || 'none'
           : due == null ? 'none' : paid >= due && due > 0 ? 'paid' : paid > 0 ? 'part' : due === 0 ? 'free' : 'none';
         return { s, ps, paid, due, marked, status };

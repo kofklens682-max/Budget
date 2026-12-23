@@ -548,7 +548,7 @@ function openSheet(html, mount) {
   ov.removeAttribute('data-act');
   ov.addEventListener('click', (e) => { e.stopPropagation(); if (sheetDirty()) Motion.ask().then((ok) => { if (ok) closeSheet(); }); else closeSheet(); });
   ov.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // the dim layer never scrolls the page
-  Motion.guard(sh);
+  if (window.Motion && Motion.guard) Motion.guard(sh); // 23 Dec: a tap before motion.js has loaded
   sheetSteps = [{ key: sheetKey(html), html, mount }];
   requestAnimationFrame(() => requestAnimationFrame(() => { ov.classList.add('show'); sh.classList.add('show'); }));
   history.pushState({ tab: UI.tab, sheet: sheet.hid, step: 0 }, '');
