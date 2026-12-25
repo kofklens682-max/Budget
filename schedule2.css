@@ -106,3 +106,9 @@
 .s2-day .hol-wrap,.s2-use+.hol-wrap{margin-top:14px}
 .s2-kind.three{grid-template-columns:repeat(3,1fr)}
 #act-preview{background:var(--c)!important;border:0;border-radius:18px;box-shadow:none}#act-preview .bp-title{color:var(--t)}#act-preview .bp-sub{color:color-mix(in srgb,var(--t) 80%,var(--c))}
+/* 25 Dec, v88: fixed schedule; temporary week from the plus button */
+.s2-tw{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 10px 10px 16px;border-radius:18px;background:#FFD84D;color:#1c1c1e}.s2-tw span{flex:1;min-width:0}.s2-tw b{display:block;font-size:16px;font-weight:600}.s2-tw small{display:block;font-size:13px;color:#4a4320}.s2-tw button{min-height:44px;padding:0 12px;border-radius:13px;font-size:14px;font-weight:600;color:#1c1c1e;white-space:nowrap}.s2-tw .ok{background:#fff}.s2-tw.in{background:#FBE9AA}
+.s2-add1{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 14px;text-align:left}.s2-add1+.s2-add1{border-top:1px solid var(--line,#e6e8ed)}.s2-add1 span{flex:1}.s2-add1 b{display:block;font-size:16px;font-weight:550}.s2-add1 small{color:var(--text-2);font-size:14px}
+.s2-wk .bk b.sm{font-size:10.500px;letter-spacing:-.2px}
+.s2-tw.two{flex-wrap:wrap;padding-right:16px}.s2-tw.two span{flex:1 0 100%}.s2-tw.two button{flex:1;background:#ffffff80}.s2-tw.two .ok{background:#fff}
+.lt-right:has(.s2-mvb){display:flex;align-items:center;gap:8px}.s2-mvb{width:40px;height:44px;display:grid;place-items:center;border-radius:13px;color:var(--text-2)}.s2-mvb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.s2-sum{min-height:30px}

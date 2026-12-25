@@ -30,7 +30,9 @@ function schC(id) {
   const D = { get acts() { return S.schedule.acts.filter((a) => a.id !== 'free').map((a) => ({ id: a.id, n: actView(a.id).name, c: schC(a.id), les: a.kind === 'lesson' })); }, get items() { return S.schedule.items; }, set items(v) { S.schedule.items = v; }, get last() { return S.schedule.last; }, set last(v) { S.schedule.last = v; } };
   const keep = () => save();
   const snap = () => { const c = JSON.stringify({ acts: S.schedule.acts, items: S.schedule.items }), sch = S.schedule; return () => { if (S.schedule === sch) Object.assign(S.schedule, JSON.parse(c)); }; };
-  let WO = 0, F = null, M = null;
+  // 25 Dec (user): the schedule is FIXED, no buttons to walk through weeks. TW = a temporary week is open (from the plus button):
+  // WO says which week, and every change there is for its dates only. After it the fixed schedule is back by itself.
+  let WO = 0, TW = false, F = null, M = null;
 
   const act = (id) => { const a = S.schedule.acts.find((x) => x.id === id && id !== 'free'); return a ? { id, n: actView(id).name, c: schC(id), les: a.kind === 'lesson' } : { n: 'Block', c: '#C3C8D2' }; };
   const brk = (b, di, wo = WO) => breakFor(b.a, dateOf(di, wo)); // 'Holiday', 'No lesson'... : it stays in the week in grey and is not counted
@@ -82,7 +84,7 @@ function schC(id) {
   function card(b, di) {
     const a = act(b.a), hol = brk(b, di), now = nowMin(), cur = !hol && isNow(di) && now >= b.f && now < endOf(b), over = !hol && hits(on(di), b.f, endOf(b), [b.id]).length; let t = b.f;
     const rows = b.p.map((p, i) => { const f = t, here = cur && now >= f && now < f + p.m; t += p.m;
-      const tag = p.main ? (hol ? `<q>${esc(hol)}</q>` : '') + (over ? '<q class="w">Overlaps</q>' : '') + (b.date ? '<q>Only once</q>' : '') : '';
+      const tag = p.main ? (hol ? `<q>${esc(hol)}</q>` : '') + (over ? '<q class="w">Overlaps</q>' : '') + (b.date && !TW && !hol ? '<q>Only once</q>' : '') : '';
       return `<span class="st${here ? ' here' : ''}">${p.main ? picOf(a.n, a.les ? 'board' : 'cal') : isTr(p) ? pic(i === b.p.length - 1 ? 'house' : 'bus') : picOf(p.n, 'clock')}<span class="tx"><b>${esc(label(b, i))}${tag}</b><small class="num">${range(f, f + p.m)}</small></span><em class="num">${here ? `${du(f + p.m - now)} left` : du(p.m)}</em></span>`; }).join('');
     return `<button class="s2-c${hol ? ' hol' : ''}" style="${schVar(hol ? '#E6E8ED' : a.c)}" data-act="s2-edit" data-id="${b.id}" data-hold="${b.id}">${rows}</button>`;
   }
@@ -91,14 +93,26 @@ function schC(id) {
   window.dayBody = function (di) { // also used by the day pager in schedule.js
     const l = on(di), g = gaps(di), free = g.reduce((s, x) => s + x[1] - x[0], 0);
     const rows = [...l.map((b) => [b.f, 0, card(b, di)]), ...g.map((x) => [x[0], 1, gapRow(x, di)])].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    return `<div class="s2-day"><div class="s2-sum"><b>${WEEK[di]}</b><span class="num">${du(free)} free</span>${l.length ? `<button data-act="s2-move" data-v="${di}">Move</button>` : ''}</div><section class="s2-list">${rows.map((r) => r[2]).join('')}</section>${holBox()}</div>`;
+    return `<div class="s2-day"><div class="s2-sum"><b>${WEEK[di]}</b><span class="num">${du(free)} free</span></div><section class="s2-list">${rows.map((r) => r[2]).join('')}</section>${holBox()}</div>`;
   };
   weekStrip = function (di) { // eslint-disable-line no-global-assign
     const from = wsFrom != null ? wsFrom : wsLast != null ? wsLast : di; wsFrom = null; wsLast = di;
     return `<div class="wstrip${from !== di ? ' glide' : ''}" id="wstrip"><i class="ws-ind" style="--i:${di};--from:${from}"></i>${WK.map((n, i) => `<button class="${i === di ? 'sel' : ''} ${isNow(i) ? 'today' : ''}" data-act="sched-day" data-v="${i}" aria-label="${WEEK[i]}"><small>${n}</small><b class="num">${addDays(mon(WO), i).getDate()}</b><span class="wdots">${on(i).filter((b) => !brk(b, i)).slice(0, 4).map((b) => `<i style="--c: ${act(b.a).c}"></i>`).join('')}</span></button>`).join('')}</div>`;
   };
   const weekName = (wo) => (wo === 0 ? 'This week' : wo === 1 ? 'Next week' : wo === -1 ? 'Last week' : `${dLab(0, wo)} – ${dLab(6, wo)}`);
-  const nav = () => `<div class="s2-nav"><button data-act="s2-wk" data-v="-1" aria-label="Week before">‹</button><button class="mid" data-act="s2-wk" data-v="0"><b>${weekName(WO)}</b><span class="num">${dLab(0)} – ${dLab(6)}</span></button><button data-act="s2-wk" data-v="1" aria-label="Week after">›</button></div>`;
+  // what is different from the fixed schedule in one week
+  const wkKeys = (wo) => [0, 1, 2, 3, 4, 5, 6].map((d) => dateOf(d, wo));
+  const diffs = (wo) => { const k = new Set(wkKeys(wo)), own = D.items.filter((b) => b.date && k.has(b.date)), a = new Set(own.map((b) => b.a)); return own.length + D.items.filter((b) => !b.date && !a.has(b.a) && b.off.some((x) => k.has(x))).length; };
+  const nCh = (n) => `${n} change${n > 1 ? 's' : ''}`;
+  const nav = () => { const n = diffs(WO), clr = n ? `<button data-act="s2-tclear">Back to fixed</button>` : '';
+    if (TW) return `<div class="s2-tw${n ? ' two' : ''}"><span><b>Temporary week</b><small class="num">${dLab(0)} – ${dLab(6)} · ${n ? nCh(n) : 'only this week changes'}</small></span>${clr}<button class="ok" data-act="s2-tdone">Done</button></div>`;
+    return n ? `<div class="s2-tw in"><span><b>This week is different</b><small>${nCh(n)}, the fixed schedule is back on Monday</small></span>${clr}</div>` : ''; };
+  // the plus button: into the fixed schedule, or only one week
+  function addSheet() {
+    const w = [0, 1, 2, 3, 4], far = []; for (let i = 5; i < 27; i++) if (diffs(i)) far.push(i);
+    openSheet(sheetHead('Add', '<button data-act="close-sheet">Cancel</button>', '') + `<div class="sheet-body s2-form"><div class="form-label">Every week</div><div class="group plain"><button class="s2-add1" data-act="s2-addfix"><span><b>New block</b><small>Goes into your fixed schedule</small></span>${I.chev}</button></div>
+      <div class="form-label">Only one week</div><div class="group plain">${[...w, ...far].map((i) => { const n = diffs(i); return `<button class="s2-add1" data-act="s2-tw" data-v="${i}"><span><b>${i < 2 ? weekName(i) : `${dLab(0, i)} – ${dLab(6, i)}`}</b><small class="num">${i < 2 ? `${dLab(0, i)} – ${dLab(6, i)}` : `In ${i} weeks`}${n ? ` · ${nCh(n)}` : ''}</small></span>${I.chev}</button>`; }).join('')}</div><p class="hint">Starts as a copy of your fixed schedule. After that week the fixed one is back by itself.</p></div>`, null);
+  }
 
   /* ---------- week: when am I free? ---------- */
   const SHORT = [[/^univer/i, 'Uni'], [/^elem/i, 'Elem'], [/^pre-?int/i, 'Pre'], [/^inter/i, 'Inter'], [/^upper/i, 'Upper'], [/^starter/i, 'Start']];
@@ -108,7 +122,7 @@ function schC(id) {
     for (let h = A0; h <= A1; h += 60) hrs.push(h);
     const cols = all.map((l, di) => { const blocks = l.map((b) => { const a = act(b.a), c = hits(l, b.f, endOf(b), [b.id]), side = c.length ? (c.every((x) => l.indexOf(b) < l.indexOf(x)) ? ' lf' : ' rt') : '', hol = brk(b, di); if (!hol) use[a.id] = (use[a.id] || 0) + sum(b.p); let t = b.f;
         const parts = b.p.map((p, i) => { const f = t, h = p.m * K; t += p.m;
-          if (p.main) return `<span class="m" style="flex:${p.m} 0 0">${h >= 62 ? icoOf(a.n, a.les ? 'board' : 'calendar') : ''}${h >= 16 ? `<b>${esc(short(a.n))}</b>` : ''}${h >= 36 ? `<small class="num">${ck(f)}</small>` : ''}</span>`;
+          if (p.main) return `<span class="m" style="flex:${p.m} 0 0">${h >= 62 ? icoOf(a.n, a.les ? 'board' : 'calendar') : ''}${h >= 16 ? `<b${short(a.n).length > 5 ? ' class="sm"' : ''}>${esc(short(a.n))}</b>` : ''}${h >= 36 ? `<small class="num">${ck(f)}</small>` : ''}</span>`;
           return `<span style="flex:${p.m} 0 0">${h >= 18 ? (isTr(p) ? glyph(i === b.p.length - 1 ? 'house' : 'bus') : icoOf(p.n, 'clock')) : ''}${h >= 42 ? `<small class="num">${ck(f)}</small>` : ''}</span>`; }).join('');
         return `<button class="bk${side}${hol ? ' hol' : ''}" style="${schVar(hol ? '#E6E8ED' : a.c)};top:${y(b.f)}px;height:${(y(endOf(b)) - y(b.f)).toFixed(1)}px" data-act="s2-wedit" data-v="${di}" data-id="${b.id}" aria-label="${esc(a.n)} ${WEEK[di]} ${range(b.f, endOf(b))}">${parts}</button>`; }).join('');
       const free = gaps(di).map((g) => { const h = (g[1] - g[0]) * K; return `<button class="fr" style="top:${y(g[0])}px;height:${h.toFixed(1)}px" data-act="s2-gap" data-v="${di}|${g[0]}|${g[1]}|${WO}" aria-label="Free ${WEEK[di]} ${range(g[0], g[1])}">${h >= 18 ? `<b class="num">${(h >= 34 ? du(g[1] - g[0]).replace(' ', '<br>') : g[1] - g[0] < 60 ? du(g[1] - g[0]) : '')}</b>` : ''}</button>`; }).join('');
@@ -119,7 +133,7 @@ function schC(id) {
       ${acts.length ? `<h2 class="s2-h2">Time spent</h2><section class="card s2-use">${acts.map((a) => `<div style="--c: ${a.c}">${picOf(a.n, a.les ? 'board' : 'cal')}<span><b>${esc(a.n)}</b><u style="width:${Math.max(4, use[a.id] / max * 100)}%"></u></span><em class="num">${du(use[a.id])}</em></div>`).join('')}</section>` : ''}${holBox()}`;
   }
   const body = () => (!hasSchedule() ? scheduleEmpty() : `${nav()}${UI.sView === 'week' ? weekLines() : weekStrip(UI.sDay) + `<div class="dday pager${UI.sDir ? (UI.sDir > 0 ? ' from-r' : ' from-l') : ''}" id="dday">${dayBody(UI.sDay)}</div>`}`);
-  PAGES.schedule.render = () => `<header class="lt"><div><h1>Schedule</h1></div><div class="lt-right"><div class="seg sm sched-seg">${segButtons('sched-view', [['day', 'Day'], ['week', 'Week']], UI.sView)}</div></div></header>${body()}`;
+  PAGES.schedule.render = () => `<header class="lt"><div><h1>Schedule</h1></div><div class="lt-right">${UI.sView === 'day' && on(UI.sDay).length ? '<button class="s2-mvb" data-act="s2-move" aria-label="Move blocks of this day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4.500 8.500 8 5l3.500 3.500M16 5v14M12.500 15.500 16 19l3.500-3.500"/></svg></button>' : ''}<div class="seg sm sched-seg">${segButtons('sched-view', [['day', 'Day'], ['week', 'Week']], UI.sView)}</div></div></header>${body()}`;
 
   /* ---------- the one short form ---------- */
   const start = () => F.mf - sum(F.p.slice(0, mi(F.p))), finish = () => start() + sum(F.p);
@@ -134,8 +148,8 @@ function schC(id) {
   }
   function openForm(o) {
     const b = o.id && D.items.find((x) => x.id === o.id);
-    F = b ? { id: b.id, di: UI.sDay, wo: WO, a: b.a, days: new Set([b.date ? UI.sDay : b.d]), once: !!b.date, mf: mFrom(b), p: b.p.map((x) => ({ ...x })), sib: Object.fromEntries(sibs(b).map((x) => [x.d, x.id])), nw: '', open: -1, sc: act(b.a).c, pal: false, les: false }
-      : { di: o.di, wo: o.wo === undefined ? WO : o.wo, a: D.acts.some((x) => x.id === D.last) ? D.last : D.acts.length ? D.acts[0].id : 'new', days: new Set([o.di]), once: false, mf: o.f, p: [{ m: o.m, main: 1 }], sib: {}, nw: '', open: -1, pal: false, les: false };
+    F = b ? { id: b.id, di: UI.sDay, wo: WO, a: b.a, days: new Set([b.date ? UI.sDay : b.d]), once: TW || !!b.date, mf: mFrom(b), p: b.p.map((x) => ({ ...x })), sib: Object.fromEntries(sibs(b).map((x) => [x.d, x.id])), nw: '', open: -1, sc: act(b.a).c, pal: false, les: false }
+      : { di: o.di, wo: o.wo === undefined ? WO : o.wo, a: D.acts.some((x) => x.id === D.last) ? D.last : D.acts.length ? D.acts[0].id : 'new', days: new Set([o.di]), once: TW, mf: o.f, p: [{ m: o.m, main: 1 }], sib: {}, nw: '', open: -1, pal: false, les: false };
     if (!F.sc) F.sc = F.a === 'new' ? freshC() : act(F.a).c;
     openSheet(form(), null);
   }
@@ -156,15 +170,14 @@ function schC(id) {
       <div class="form-label">What</div><div class="act-pick">${D.acts.map((x) => `<button class="${F.a === x.id ? 'on' : ''}" style="--c: ${F.a === x.id ? F.sc : x.c}" data-act="s2-a" data-v="${x.id}"><i></i>${esc(x.n)}</button>`).join('')}<button class="add" data-act="s2-a" data-v="new">${glyph('plus')}New</button></div>
       ${F.a === 'new' ? `<input class="s2-in" data-s2n="new" placeholder="Name, for example Dentist" value="${esc(F.nw)}" maxlength="24" aria-label="Name of the new activity"><div class="s2-seg s2-kind three">${['My own', 'Group', 'One student'].map((x, i) => `<button class="${(F.les || 0) === i ? 'on' : ''}" data-act="s2-kind" data-v="${i}">${x}</button>`).join('')}</div><p class="hint">${F.les ? (F.les === 2 ? 'Type the student’s name. The lessons appear in Teacher under Individual; set the level and price there.' : 'The group appears in Teacher; add its students, level and price there.') : 'Only in Budget. Teacher never shows it.'}</p>` : `<button class="s2-nm" data-act="s2-name">${a.les ? 'Lesson, shared with Teacher' : 'Only in Budget'}<b>Rename or delete</b></button>`}
       ${colorBox(name)}
-      <div class="form-label">When</div><div class="s2-seg"><button class="${F.once ? '' : 'on'}" data-act="s2-once" data-v="0">Every week</button><button class="${F.once ? 'on' : ''}" data-act="s2-once" data-v="1">Only once</button></div>
-      ${F.once ? `<div class="s2-nav in"><button data-act="s2-fw" data-v="-1" ${F.wo <= 0 ? 'disabled' : ''} aria-label="Week before">‹</button><span class="mid"><b>${weekName(F.wo)}</b><span class="num">${dLab(0, F.wo)} – ${dLab(6, F.wo)}</span></span><button data-act="s2-fw" data-v="1" aria-label="Week after">›</button></div>` : ''}
+      <div class="form-label">${F.once ? `Only ${dLab(0, F.wo)} – ${dLab(6, F.wo)}` : 'Every week'}</div>
       <div class="s2-days">${WK.map((n, i) => `<button class="${F.days.has(i) ? 'on' : ''}${F.sib[i] && !F.once ? ' sib' : ''}" data-act="s2-d" data-v="${i}">${n}${F.once ? `<small class="num">${addDays(mon(F.wo), i).getDate()}</small>` : ''}</button>`).join('')}</div><p class="hint">${hint}</p>
       <div class="form-label">Time</div><div class="group plain"><div class="row field trow"><span>Starts</span>${step('f', -15, 'Start earlier')}<label class="tval"><b class="num">${ck(F.mf)}</b><input type="time" data-s2time="f" value="${hhmm(F.mf)}" aria-label="Start time"></label>${step('f', 15, 'Start later')}</div>
       <div class="row field trow"><span>Ends</span>${step('e', -15, 'End earlier')}<label class="tval"><b class="num">${ck(F.mf + F.p[m].m)}</b><input type="time" data-s2time="e" value="${hhmm((F.mf + F.p[m].m) % 1440)}" aria-label="End time"></label>${step('e', 15, 'End later')}</div></div>
       <div class="form-label">Inside the block</div><div class="group plain s2-parts">${parts}<p class="s2-all num">${du(finish() - start())} in total, until ${ck(t)}</p></div>
       <div class="s2-add">${F.p.some(isTr) ? '' : '<button data-act="s2-padd" data-v="both">+ Travel there and back</button>'}${['Lunch|30', 'Library|60', 'Break|15', F.p.some(isTr) ? 'Travel|30' : '', '|30'].filter(Boolean).map((x) => `<button data-act="s2-padd" data-v="${x}">+ ${x.split('|')[0] || 'Own part'}</button>`).join('')}</div>
       ${a.les && F.p.length > 1 ? '<p class="hint">Teacher gets only the time of the lesson itself, without travel and other parts.</p>' : ''}${warn()}<div class="actions"><button class="btn" data-act="s2-save" ${d.length ? '' : 'disabled'}>${F.id ? 'Save' : 'Add'}</button>
-      ${orig ? (orig.date ? '<button class="btn danger" data-act="s2-del" data-v="all">Delete</button>' : `<button class="btn danger" data-act="s2-del" data-v="one">Delete only on ${dLab(F.di)}</button><button class="btn danger" data-act="s2-del" data-v="all">Delete every ${WEEK[orig.d]}</button>`) : ''}</div></div>`;
+      ${orig ? (orig.date ? '<button class="btn danger" data-act="s2-del" data-v="all">Delete</button>' : `<button class="btn danger" data-act="s2-del" data-v="one">Delete only on ${dLab(F.di)}</button>${TW ? '' : `<button class="btn danger" data-act="s2-del" data-v="all">Delete every ${WEEK[orig.d]}</button>`}`) : ''}</div></div>`;
   }
   const redo = () => { if (sheet) { refreshSheet(form(), null); sheet.dirty = true; } };
   const fits = () => { const p0 = sum(F.p.slice(0, mi(F.p))); F.mf = clamp(F.mf, p0, Math.max(p0, 1440 - sum(F.p) + p0)); };
@@ -211,6 +224,7 @@ function schC(id) {
       <div class="s2-tl drag" style="height:${M.h}px">${h}<div class="s2-lane">${M.l.map(blockIn).join('')}</div></div></div>`;
   }
   function saveM(how) {
+    if (TW) how = 'one';
     const c = changed(); if (!c.length) { closeSheet(); return; } if (!how && c.some((b) => !b.date)) { M.ask = true; refreshSheet(moveHtml(), null); return; }
     const back = snap(), k = dateOf(M.di, WO);
     c.forEach((b) => { const it = D.items.find((x) => x.id === b.id); if (!it) return; if (it.date || how === 'all') { it.f = b.f; it.p = b.p; } else { it.off = [...(it.off || []), k]; D.items.push({ id: uid2(it.d), a: it.a, d: it.d, date: k, f: b.f, p: b.p, off: [] }); } });
@@ -250,10 +264,12 @@ function schC(id) {
   const swap = (i, j) => { [F.p[i], F.p[j]] = [F.p[j], F.p[i]]; F.open = j; fits(); redo(); };
   Object.assign(ACTIONS, {
     's2-edit': (a, v, id) => openForm({ id }), 's2-gap': (a, v) => { const [di, x, y, wo] = v.split('|').map(Number); const f = isNow(di) ? Math.min(Math.max(x, Math.ceil(nowMin() / 15) * 15), y - 10) : x; UI.sDay = di; openForm({ di, wo, f, m: Math.min(60, y - f) }); },
-    's2-move': (a, v) => openMove(+v), 's2-msave': () => saveM(), 's2-mdo': (a, v) => saveM(v), 's2-wk': (a, v) => { WO = +v ? clamp(WO + +v, -4, 26) : 0; if (!+v && UI.sView === 'day') UI.sDay = todayIdx(); render(); },
+    's2-move': () => openMove(UI.sDay), 's2-msave': () => saveM(), 's2-mdo': (a, v) => saveM(v), 's2-addfix': () => openNew(),
+    's2-tw': (a, v) => { WO = +v; TW = true; UI.sDay = WO ? 0 : todayIdx(); closeSheet(); window.scrollTo(0, 0); render(); }, 's2-tdone': () => { leaveTW(); render(); },
+    's2-tclear': () => { const back = snap(), k = new Set(wkKeys(WO)); D.items = D.items.filter((b) => !b.date || !k.has(b.date)); D.items.forEach((b) => { b.off = b.off.filter((x) => !k.has(x)); }); keep(); render(); undo('Fixed schedule again', back); },
     's2-wedit': (a, v, id) => { UI.sDay = +v; openForm({ id }); }, 's2-open': (a, v) => { UI.sDay = +v; UI.sView = 'day'; render(); },
-    's2-a': (a, v) => { F.a = v; F.sc = v === 'new' ? freshC() : act(v).c; redo(); if (v === 'new') { const i = $('[data-s2n="new"]', sheet.sh); if (i) i.focus(); } }, 's2-once': (a, v) => { F.once = v === '1'; F.wo = Math.max(F.wo, 0); if (F.once && F.id && F.days.size > 1) F.days = new Set([F.di]); redo(); },
-    's2-fw': (a, v) => { F.wo = clamp(F.wo + +v, 0, 26); redo(); }, 's2-d': (a, v) => { const i = +v; if (F.days.has(i)) F.days.delete(i); else F.days.add(i); redo(); },
+    's2-a': (a, v) => { F.a = v; F.sc = v === 'new' ? freshC() : act(v).c; redo(); if (v === 'new') { const i = $('[data-s2n="new"]', sheet.sh); if (i) i.focus(); } },
+    's2-d': (a, v) => { const i = +v; if (F.days.has(i)) F.days.delete(i); else F.days.add(i); redo(); },
     's2-popen': (a, v) => { F.open = F.open === +v ? -1 : +v; redo(); }, 's2-pup': (a, v) => swap(+v, +v - 1), 's2-pdn': (a, v) => swap(+v, +v + 1), 's2-pdel': (a, v) => { F.p.splice(+v, 1); F.open = -1; redo(); },
     's2-padd': (a, v) => { if (sum(F.p) > 1200) return toast('The day is full'); if (v === 'both') { F.p.unshift({ n: 'Travel', m: 30 }); F.p.push({ n: 'Travel', m: 30 }); F.open = -1; } else { const [n, m] = v.split('|'), l = F.p.length, at = n !== 'Travel' && l > 1 && isTr(F.p[l - 1]) ? l - 1 : l; F.p.splice(at, 0, { n, m: +m }); F.open = n ? -1 : at; } fits(); redo(); if (v === '|30') { const i = $('.s2-pe input', sheet.sh); if (i) i.focus(); } },
     's2-pal': () => { F.pal = !F.pal; const d = sheet && sheet.dirty; redo(); if (sheet) sheet.dirty = d; }, 's2-pc': (a, v) => { F.sc = SCH_COLORS[+v].s[1]; tick(); redo(); }, 's2-ps': (a, v) => { F.sc = SCH_COLORS[schAt(F.sc)[0]].s[+v]; tick(); redo(); },
@@ -261,6 +277,9 @@ function schC(id) {
     's2-name': () => { const K = F, id = F.a; openActForm(id, (n) => { F = K; F.a = D.acts.some((x) => x.id === n) ? n : id; openSheet(form(), null); }); },
     's2-save': saveF, 's2-del': (a, v) => { const it = D.items.find((x) => x.id === F.id), back = snap(); if (!it) return; if (v === 'one') it.off = [...(it.off || []), dateOf(F.di, WO)]; else D.items = D.items.filter((x) => x !== it); keep(); closeSheet(); render(); undo(`${act(it.a).n} deleted`, back); },
   });
-  const _fab = ACTIONS.fab; ACTIONS.fab = function () { if (UI.tab !== 'schedule' || !_fab) return _fab.apply(this, arguments); const di = UI.sDay, n = Math.ceil(nowMin() / 15) * 15, g = gaps(di).map((x) => [isNow(di) ? Math.max(x[0], n) : x[0], x[1]]).find((x) => x[1] - x[0] >= 60); openForm({ di, f: g ? g[0] : 1080, m: 60 }); };
+  const leaveTW = () => { if (TW) { TW = false; WO = 0; UI.sDay = todayIdx(); return true; } };
+  { const _st = showTab; showTab = function (tab) { if (tab !== 'schedule' && leaveTW()) keepEpoch++; return _st.apply(this, arguments); }; } // eslint-disable-line no-global-assign
+  const _fab = ACTIONS.fab; ACTIONS.fab = function () { if (UI.tab !== 'schedule' || !_fab) return _fab.apply(this, arguments); if (TW || !hasSchedule()) openNew(); else addSheet(); };
+  const openNew = () => { const di = UI.sDay, n = Math.ceil(nowMin() / 15) * 15, g = gaps(di).map((x) => [isNow(di) ? Math.max(x[0], n) : x[0], x[1]]).find((x) => x[1] - x[0] >= 60); openForm({ di, f: g ? g[0] : 1080, m: 60 }); };
   window.S2 = { get D() { return D; }, on, gaps, get F() { return F; }, get M() { return M; }, set WO(v) { WO = v; } };
 })();
