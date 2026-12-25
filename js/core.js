@@ -192,7 +192,7 @@ const defaultAccounts = () => [
   { id: 'card', name: 'Card', kind: 'card', color: '#007AFF', opening: { UZS: 0, USD: 0 } },
 ];
 const FREE_ACT = () => ({ id: 'free', name: 'Free', color: '#8E8E93', kind: 'free', groupId: null });
-const emptySchedule = () => ({ acts: [FREE_ACT()], days: Array.from({ length: 7 }, () => ({ start: 660, blocks: [] })) });
+const emptySchedule = () => ({ acts: [FREE_ACT()], days: Array.from({ length: 7 }, () => ({ start: 660, blocks: [] })), items: [] });
 const defaultSettings = () => ({ currency: 'UZS', rate: null, theme: 'light', pin: null, lastBackup: null, reportSeen: null, schedView: 'day' });
 const blank = () => ({ v: APP_VERSION, rev: 0, accounts: defaultAccounts(), cats: normCats(null), groups: [], schedule: emptySchedule(), tx: [], records: [], goals: [], settings: defaultSettings() });
 // "Records": student payments that were already counted in your balance. They say who paid for which months, and never touch any total (bridge.js).
@@ -241,6 +241,8 @@ function normSchedule(s) {
     color: HEX.test(a.color) ? a.color : '#8E8E93',
     kind: a.id === 'free' ? 'free' : a.kind === 'lesson' ? 'lesson' : 'other',
     groupId: a.groupId ? String(a.groupId) : null,
+    ...(a.solo ? { solo: 1 } : {}), // a lesson with one student, made here
+    ...(HEX.test(a.sc) ? { sc: a.sc } : {}), // 25 Dec 2026: its color in the schedule
   }));
   if (!acts.some((a) => a.id === 'free')) acts.unshift(FREE_ACT());
   const ids = new Set(acts.map((a) => a.id));
@@ -255,7 +257,53 @@ function normSchedule(s) {
         return r;
       }),
   }));
-  return { acts, days };
+  const items = (Array.isArray(s.items) ? s.items : itemsFromDays(days, acts)).map((x) => normItem(x, ids)).filter(Boolean);
+  if (!Array.isArray(s.items)) for (let i = acts.length - 1; i > 0; i--) if (acts[i].kind === 'other' && isTravel(acts[i].name) && !items.some((b) => b.a === acts[i].id)) acts.splice(i, 1); // all its blocks became parts of others
+  return { acts, days, items, ...(s.last ? { last: String(s.last) } : {}) };
+}
+/* 25 Dec 2026 (new schedule): S.schedule.items = the blocks. One block = { id, a: activity, d: weekday 0-6, date: '' (every week) or
+   'yyyy-mm-dd' (only once), f: start of the whole block in minutes, p: parts in time order [{ n, m } | { m, main: 1 }],
+   off: dates on which the weekly block does not happen }. S.schedule.days (the old form) is written on every save from the weekly
+   blocks, so an older version of the app, or an old backup, still opens. */
+const itMain = (b) => b.p.findIndex((x) => x.main);
+const itSum = (p) => p.reduce((s, x) => s + x.m, 0);
+const itFrom = (b) => b.f + itSum(b.p.slice(0, itMain(b))); // when the activity itself starts (without travel before it)
+const itLen = (b) => b.p[itMain(b)].m;
+function normItem(x, ids) {
+  if (!x || !x.id || x.a === 'free' || !ids.has(x.a) || !(x.d >= 0 && x.d <= 6) || !Array.isArray(x.p)) return null;
+  const DK = /^\d{4}-\d{2}-\d{2}$/, old = iso(addDays(new Date(), -120)); let seen = false;
+  const p = x.p.filter((q) => q && Number(q.m) > 0).map((q) => { const m = clamp(Math.round(Number(q.m)), 5, 1440); if (q.main && !seen) { seen = true; return { m, main: 1 }; } return { n: String(q.n || 'Part').slice(0, 24), m }; });
+  if (!seen || (x.date && (!DK.test(x.date) || x.date < old))) return null;
+  return { id: String(x.id), a: x.a, d: Math.round(x.d), date: x.date || '', f: clamp(Math.round(Number(x.f) || 0), 0, 1435), p, off: (Array.isArray(x.off) ? x.off : []).filter((k) => DK.test(k) && k >= old) };
+}
+// From the old form. A travel block that touches your own activity (University) becomes a part of it: one block, as you asked.
+const isTravel = (n) => /travel|commut|\broad\b|\bway\b|дорог|yo['‘’]?l\b/i.test(n || '');
+function itemsFromDays(days, acts) {
+  const out = [], A = (id) => acts.find((a) => a.id === id) || {}, trav = (id) => A(id).kind === 'other' && isTravel(A(id).name);
+  days.forEach((d, di) => {
+    let t = d.start; const l = [];
+    d.blocks.forEach((b) => { if (b.act !== 'free') l.push({ id: b.id, a: b.act, d: di, date: '', f: t, p: [...(b.pre ? [{ n: 'Travel', m: b.pre }] : []), { m: b.dur - (b.pre || 0) - (b.post || 0), main: 1 }, ...(b.post ? [{ n: 'Travel', m: b.post }] : [])], off: [] }); t += b.dur; });
+    for (let i = 0; i < l.length; i++) {
+      const b = l[i]; if (!trav(b.a) || b.p.length > 1) continue;
+      const own = (x) => x && A(x.a).kind === 'other' && !trav(x.a), prev = l[i - 1], nx = l[i + 1];
+      if (own(prev) && prev.f + itSum(prev.p) === b.f) { prev.p.push({ n: 'Travel', m: b.p[0].m }); l.splice(i--, 1); } else if (own(nx) && b.f + b.p[0].m === nx.f) { nx.f = b.f; nx.p.unshift({ n: 'Travel', m: b.p[0].m }); l.splice(i--, 1); }
+    }
+    out.push(...l);
+  });
+  return out;
+}
+function daysFromItems(s) {
+  return s.days.map((_, di) => {
+    const l = s.items.filter((b) => !b.date && b.d === di).sort((a, b) => a.f - b.f), blocks = []; let t = l.length ? l[0].f : 660; const start = t;
+    l.forEach((b) => {
+      const end = Math.min(1440, b.f + itSum(b.p)), from = Math.max(t, b.f); if (end - from < 5) return; // hidden under another block: the old form has no overlaps
+      if (from > t) blocks.push({ id: b.id + 'f', act: 'free', dur: from - t });
+      const nb = { id: b.id, act: b.a, dur: end - from }, pre = itSum(b.p.slice(0, itMain(b))), post = itSum(b.p.slice(itMain(b) + 1));
+      if (from === b.f && end === b.f + itSum(b.p)) { if (pre) nb.pre = pre; if (post) nb.post = post; }
+      blocks.push(nb); t = end;
+    });
+    return { start, blocks };
+  });
 }
 function normalize(d) {
   const b = blank();
@@ -315,6 +363,7 @@ let topRev = S.rev; // highest save number so far: a fresh start (Erase, a resto
 let persistAsked = false;
 function save() {
   stampRates();
+  if (S.schedule && S.schedule.items) S.schedule.days = daysFromItems(S.schedule);
   S.rev = Math.max(S.rev || 0, topRev) + 1;
   topRev = S.rev;
   const json = JSON.stringify(S);
@@ -1307,7 +1356,6 @@ Object.assign(ACTIONS, {
   cur: (a, v) => { if (UI.cur === v) return; UI.cur = v; S.settings.currency = v; save(); render(); },
   fab: () => {
     if (UI.tab === 'goals') openGoalForm();
-    else if (UI.tab === 'schedule') openBlock(UI.sDay, null);
     else openTx();
   },
 });

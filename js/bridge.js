@@ -113,34 +113,48 @@ const BR = (() => {
   const HEXC = /^#[0-9a-f]{6}$/i, LS = 'lesson-sync', LSM = 'budget-lsm';
   const lsRead = () => { try { const o = JSON.parse(localStorage.getItem(LS) || ''); return o && o.g && typeof o.g === 'object' ? o : { v: 1, g: {} }; } catch (e) { return { v: 1, g: {} }; } };
   const lsMem = () => { try { const o = JSON.parse(localStorage.getItem(LSM) || ''); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-  const slotsIn = (tid) => { const out = []; S.schedule.days.forEach((_, di) => { const b = dayPlan(di).find((x) => x.act === tid); if (b) out.push({ d: di, from: b.from, len: b.dur }); }); return out; };
+  const weekly = (tid, di) => S.schedule.items.filter((b) => !b.date && b.a === tid && b.d === di).sort((a, b) => itFrom(a) - itFrom(b)); // 25 Dec 2026: the lesson itself, without travel around it
+  const slotsIn = (tid) => { const out = []; for (let di = 0; di < 7; di++) { const b = weekly(tid, di)[0]; if (b) out.push({ d: di, from: itFrom(b), len: itLen(b) }); } return out; };
   const sigOf = (name, slots) => JSON.stringify([name, slots]);
   const NONE = 'none';
   const csOf = (tid) => { const a = S.schedule.acts.find((x) => x.id === tid); return a ? sigOf(a.name, slotsIn(tid)) : NONE; };
-  const dropAct = (tid) => { const sched = S.schedule; sched.days.forEach((d, di) => d.blocks.filter((b) => b.act === tid).forEach((b) => freeUp(di, b.id))); sched.acts = sched.acts.filter((x) => x.id !== tid); };
+  const dropAct = (tid) => { const sched = S.schedule; sched.items = sched.items.filter((b) => b.a !== tid); sched.acts = sched.acts.filter((x) => x.id !== tid); };
   let hold = false; // true while the whole of Budget is being replaced: nothing may be sent to Teacher until Teacher's lessons are taken in (see replaced)
   function pushLessons() { // Budget -> Teacher: what you changed in the schedule
-    if (hold || !S.schedule || typeof dayPlan !== 'function') return;
+    if (hold || !S.schedule || !S.schedule.items) return;
     const L = lsRead(), M = lsMem(); let wrote = false;
     const ids = new Set([...S.schedule.acts.filter((a) => isT(a.id)).map((a) => a.id.slice(1)), ...Object.keys(M)]);
     ids.forEach((id) => {
       const tid = 'T' + id, cs = csOf(tid), m = M[id] || { at: 0, sig: '' }; if (cs === m.sig) return;
       const act = S.schedule.acts.find((x) => x.id === tid), now = Date.now();
-      if (act) L.g[id] = { name: act.name, slots: slotsIn(tid), at: now, by: 'B' };
+      if (act) L.g[id] = { name: act.name, slots: slotsIn(tid), at: now, by: 'B', ...(act.solo ? { solo: 1 } : {}) };
       else if (m.sig && m.sig !== NONE) L.g[id] = { name: (L.g[id] && L.g[id].name) || '', slots: [], gone: true, at: now, by: 'B' };
       else return;
       M[id] = { at: now, sig: cs }; wrote = true;
     });
     try { if (wrote) { localStorage.setItem(LS, JSON.stringify(L)); localStorage.setItem(LSM, JSON.stringify(M)); } } catch (e) { /* the schedule itself is kept */ }
+    pushOnce();
+  }
+  /* 25 Dec 2026: changes for ONE date ("Only once", "Delete only on 23 Dec") of a lesson: localStorage "lesson-once" =
+     { from, g: { <group id>: { off: [dates without the usual lesson], add: { date: [start, length] } } } }. Only Budget writes it, Teacher
+     reads it. A lesson added in Teacher on a random day is never sent here: Budget's schedule does not change. */
+  // The color you picked for a lesson: Teacher takes the nearest of its own colors ("lesson-color" = { <group id>: { c, at } }).
+  const pushColor = (tid, fam) => { if (!isT(tid)) return; let o = {}; try { o = JSON.parse(localStorage.getItem('lesson-color') || '') || {}; } catch (e) { /* first one */ } o[tid.slice(1)] = { c: fam, at: Date.now() }; try { localStorage.setItem('lesson-color', JSON.stringify(o)); } catch (e) { /* only the color */ } };
+  function pushOnce() {
+    const T = S.schedule.items.filter((b) => isT(b.a)); if (!T.length) return;
+    const g = {}, of = (b) => g[b.a.slice(1)] || (g[b.a.slice(1)] = { off: [], add: {} });
+    T.forEach((b) => { if (b.date) { const o = of(b); if (!o.add[b.date]) o.add[b.date] = [itFrom(b), itLen(b)]; } else if (b.off.length) { const o = of(b); o.off = [...new Set([...o.off, ...b.off])].sort(); } });
+    const json = JSON.stringify({ from: iso(addDays(new Date(), -100)), g });
+    try { if (json !== localStorage.getItem('lesson-once')) localStorage.setItem('lesson-once', json); } catch (e) { /* the schedule itself is kept */ }
   }
   function syncLessons() { // Teacher -> Budget: what changed in Teacher; then send what changed here
-    const r = read(), sched = S.schedule; if (!sched || typeof paintBlock !== 'function') return false;
+    const r = read(), sched = S.schedule; if (!sched || !sched.items) return false;
     const L = lsRead(), M = lsMem(), notes = [], low2 = (x) => String(x || '').trim().toLowerCase(), groups = r ? r.groups : [];
     let ch = false;
     // 1. lesson activities made here before this update: the ones that match a group become that group's lessons
     sched.acts.filter((a) => a.kind === 'lesson' && !isT(a.id)).forEach((a) => {
       const g = grp(a.groupId), mine = groups.find((rg) => (g && g.tid === rg.id) || low2(rg.name) === low2(a.name));
-      if (mine) { sched.days.forEach((d, di) => d.blocks.filter((b) => b.act === a.id).forEach((b) => freeUp(di, b.id))); sched.acts = sched.acts.filter((x) => x !== a); }
+      if (mine) { sched.items = sched.items.filter((b) => b.a !== a.id); sched.acts = sched.acts.filter((x) => x !== a); }
       else { a.kind = 'other'; a.groupId = null; notes.push(a.name); }
       ch = true;
     });
@@ -157,11 +171,16 @@ const BR = (() => {
       if (!act) { act = { id: tid, name, color, kind: 'lesson', groupId: g ? g.id : null }; sched.acts.push(act); ch = true; }
       else if (act.name !== name || act.color !== color || act.kind !== 'lesson' || act.groupId !== (g ? g.id : null)) { Object.assign(act, { name, color, kind: 'lesson', groupId: g ? g.id : null }); ch = true; }
       if (sigOf(name, slotsIn(tid)) !== sigOf(name, slots)) {
-        sched.days.forEach((_, di) => dayPlan(di).forEach((b) => { if (b.act === tid) freeUp(di, b.id); }));
+        // the block of that weekday moves (travel and other parts inside it stay with it); days without a lesson lose it
+        const kept = new Set();
         slots.sort((x, y) => x.d - y.d).forEach((sl) => {
-          dayPlan(sl.d).forEach((b) => { if (b.a.kind !== 'free' && b.act !== tid && b.from < sl.from + sl.len && b.to > sl.from) notes.push(`${b.a.name} on ${WK[sl.d]}`); });
-          paintBlock(sl.d, sl.from, sl.from + sl.len, tid);
+          if (kept.has(sl.d)) return; kept.add(sl.d);
+          let b = weekly(tid, sl.d)[0]; if (!b) { b = { id: uid() + sl.d, a: tid, d: sl.d, date: '', f: sl.from, p: [{ m: sl.len, main: 1 }], off: [] }; sched.items.push(b); }
+          b.p[itMain(b)].m = sl.len; b.f = Math.max(0, sl.from - itSum(b.p.slice(0, itMain(b)))); if (itFrom(b) !== sl.from) { b.p = [{ m: sl.len, main: 1 }]; b.f = sl.from; }
+          sched.items = sched.items.filter((x) => x === b || x.date || x.a !== tid || x.d !== sl.d);
+          const e = b.f + itSum(b.p); sched.items.forEach((x) => { if (!x.date && x.a !== tid && x.d === sl.d && x.f < e && x.f + itSum(x.p) > b.f) notes.push(`${actView(x.a).name} on ${WK[sl.d]}`); });
         });
+        sched.items = sched.items.filter((x) => x.date || x.a !== tid || kept.has(x.d));
         ch = true;
       }
       pulled.push([id, E.at]);
@@ -175,7 +194,7 @@ const BR = (() => {
     try { localStorage.setItem(LSM, JSON.stringify(M)); } catch (e) { /* Budget still works */ }
     if (ch) save(); // save sends anything new to Teacher too
     else pushLessons();
-    if (ch && notes.length) toast('Lessons from Teacher are in your schedule · shortened: ' + [...new Set(notes)].slice(0, 3).join(' · '));
+    if (ch && notes.length) toast('Lessons from Teacher are in your schedule · same time as ' + [...new Set(notes)].slice(0, 3).join(' · '));
     return ch;
   }
   /* 10 Nov 2026 (audit G1): Budget's whole data or whole schedule was just replaced (Erase, a backup, an older copy, the copy from
@@ -580,5 +599,5 @@ const BR = (() => {
     undoToast('Record deleted', () => { S.records.push(r); });
     return true;
   }
-  return { lessonGroups, on, who, ok, mount, refresh, save: saveLesson, delRecord, fromDraft, norm, sync, publish, plan, owed, remMap, allocOf, charge, roster: () => read(), syncLessons, pushLessons, replaced, isT };
+  return { lessonGroups, on, who, ok, mount, refresh, save: saveLesson, delRecord, fromDraft, norm, sync, publish, plan, owed, remMap, allocOf, charge, roster: () => read(), syncLessons, pushLessons, replaced, isT, pushColor };
 })();

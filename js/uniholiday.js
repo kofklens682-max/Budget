@@ -15,29 +15,20 @@
 
   // a university block on a holiday date: greyed (b.brk), not counted
   const _bf = breakFor;
-  breakFor = function (actId, di) { // eslint-disable-line no-global-assign
-    const t = _bf(actId, di); if (t) return t;
-    return hit(actId, iso(weekDate(di))) ? 'Holiday' : '';
-  };
-  const _bs = blockSub;
-  blockSub = function (b) { // eslint-disable-line no-global-assign
-    if (b.brk && b.a.kind !== 'lesson') return `${esc(b.brk)} · not counted`;
-    return _bs(b);
+  breakFor = function (actId, k) { // eslint-disable-line no-global-assign
+    const t = _bf(actId, k); if (t) return t;
+    return hit(actId, k) ? 'Holiday' : '';
   };
 
   // the line under the title: set a holiday, or see the one that is on / coming
   function holRow() {
     if (!hasSchedule() || !personal().length) return '';
     const k = todayK(), now = list().filter((h) => h.to >= k).sort((a, b) => (a.from < b.from ? -1 : 1));
-    if (!now.length) return `<button class="hol-row" data-act="hol-open">${ic('gradcap', '#AF52DE')}<span><b>University holiday</b><small>No classes for a while? Set the dates</small></span>${I.chev}</button>`;
+    if (!now.length) return `<button class="hol-row" data-act="hol-open">${ic('gradcap', '#007AFF')}<span><b>University holiday</b><small>No classes for a while? Set the dates</small></span>${I.chev}</button>`;
     return now.map((h) => { const on = h.from <= k;
-      return `<button class="hol-row on" data-act="hol-open" data-id="${h.id}">${ic('gradcap', '#AF52DE')}<span><b>${on ? 'Holiday now' : 'Holiday from ' + dLab(h.from)} · ${esc(actName(h))}</b><small>${on ? 'Until' : 'Till'} ${dLab(h.to)} · greyed, not counted</small></span>${I.chev}</button>`; }).join('');
+      return `<button class="hol-row on" data-act="hol-open" data-id="${h.id}">${ic('gradcap', '#007AFF')}<span><b>${on ? 'Holiday now' : 'Holiday from ' + dLab(h.from)} · ${esc(actName(h))}</b><small>${on ? 'Until' : 'Till'} ${dLab(h.to)} · greyed, not counted</small></span>${I.chev}</button>`; }).join('');
   }
-  const P = PAGES.schedule, _r = P.render;
-  P.render = function () {
-    const h = _r.apply(this, arguments);
-    try { const row = holRow(); return row ? h.replace('</header>', `</header><div class="hol-wrap">${row}</div>`) : h; } catch (e) { return h; }
-  };
+  window.holRow = holRow; // schedule2.js puts it under the week
 
   // the pop-up
   let hd = null;
@@ -50,7 +41,7 @@
       <div class="form-label">Until</div>
       <div class="group"><label class="row field"><span>Last day off</span><input type="date" id="hol-to" value="${hd.to}" min="${hd.from}"></label></div>
       <div class="form-label">Which activity</div>
-      <div class="hol-acts">${acts.map((a) => `<button class="${hd.acts.includes(a.id) ? 'on' : ''}" style="--c:${actView(a.id).color}" data-act="hol-act" data-v="${a.id}"><i></i>${esc(actView(a.id).name)}</button>`).join('')}</div>
+      <div class="hol-acts">${acts.map((a) => `<button class="${hd.acts.includes(a.id) ? 'on' : ''}" style="--c: ${schC(a.id)}" data-act="hol-act" data-v="${a.id}"><i></i>${esc(actView(a.id).name)}</button>`).join('')}</div>
       <p class="hint">Its blocks stay in your week on those days, greyed out with “Holiday”, and are not counted. Lessons, work and separate travel blocks stay as they are; a commute joined to it is crossed out with it.</p>
       <div class="actions">
         <button class="btn" data-act="hol-save">${editing ? 'Save changes' : 'Set holiday'}</button>

@@ -78,7 +78,6 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 bindTabSlide($('#tabs'), (t) => goTab(t));
 bindSegSlide();
 bindWeekSlide();
-bindDaysSlide();
 
 // Offline support + instant updates: when a new version is installed, reload into it
 // (or wait until the open form is closed so nothing typed is lost).

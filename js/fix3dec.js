@@ -103,22 +103,6 @@ splitPlan = function (d) { // eslint-disable-line no-global-assign
     return ic(c.g, c.c, cls);
   };
 }
-{ // ----- Schedule, Week: the same day cards, 3 in a row (3 Dec 2026, user): Mon Tue Wed / Thu Fri Sat / Sun -----
-  weekHtml = function () { // eslint-disable-line no-global-assign
-    const today = todayIdx();
-    const cards = WK.map((short, di) => {
-      const p = dayPlan(di), L = lessonsIn(p), free = freeIn(p);
-      const rows = p.map((b) => (b.a.kind === 'free'
-        ? `<button class="w3li free" data-act="sched-block" data-id="${b.id}" data-day="${di}"><span class="t num">${clock(b.from)}</span><i></i><span class="n num">${durText(b.dur)}</span></button>`
-        : `<button class="w3li ${b.a.kind}${b.brk ? ' brk' : ''}" style="--c:${b.a.color}" data-act="sched-block" data-id="${b.id}" data-day="${di}"><span class="t num">${clock(b.from)}</span><i></i><span class="n">${esc(b.a.name)}</span></button>`)).join('');
-      return `<section class="card w3day ${di === today ? 'today' : ''}">
-        <button class="w3h" data-act="sched-open-day" data-v="${di}"><b>${short}</b>${p.length ? `<small class="num">${clock(p[0].from)}–${clock(p[p.length - 1].to)}</small>` : '<small>Free day</small>'}</button>
-        ${rows}${p.length ? `<div class="w3f">${L.length ? `${L.length} lesson${L.length === 1 ? '' : 's'}<br>` : ''}${free ? `<b>${durText(free)} free</b>` : 'no free time'}</div>` : ''}
-      </section>`;
-    });
-    return `<div class="w3grid">${cards.join('')}</div>`;
-  };
-}
 { // ----- "Already counted" asks first, and its OK opens only after 3 seconds (3 Dec 2026, user) -----
   const list = () => { try { const l = JSON.parse(localStorage.getItem('teacher-to-budget') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   const so = (n) => fmt(n, 'UZS');
@@ -170,28 +154,6 @@ splitPlan = function (d) { // eslint-disable-line no-global-assign
     save(); render();
     undoToast('Taken from your goals', () => { lines.forEach(([g, c]) => { g.contribs = g.contribs.filter((y) => y !== c); }); });
   };
-}
-{ // ----- Schedule: your own items (Travel, University...) never share a color with a class or with each other (3 Dec 2026) -----
-  const FAMS = [['#D70015', '#FF3B30', '#FF453A', '#FF6961'], ['#C93400', '#FF9500', '#FF9F0A', '#FFB340'], ['#B25000', '#FFCC00', '#FFD60A', '#FFD426', '#F2B705'],
-    ['#248A3D', '#34C759', '#30D158', '#30DB5B'], ['#0C817B', '#00C7BE', '#63E6E2', '#66D4CF'], ['#008299', '#30B0C7', '#40C8E0', '#5DE6FF'],
-    ['#0071A4', '#32ADE6', '#64D2FF', '#70D7FF'], ['#0040DD', '#007AFF', '#0A84FF', '#409CFF'], ['#3634A3', '#5856D6', '#5E5CE6', '#7D7AFF', '#7D6BF2'],
-    ['#8944AB', '#AF52DE', '#BF5AF2', '#DA8FFF'], ['#D30F45', '#FF2D55', '#FF375F', '#FF6482'], ['#7F6545', '#A2845E', '#AC8E68', '#B59469'], ['#636366', '#8E8E93', '#48484A', '#AEAEB2']];
-  const fam = (c) => { const u = String(c || '').toUpperCase(); const i = FAMS.findIndex((l) => l.includes(u)); return i < 0 ? u : 'f' + i; };
-  const FREE = ['#007AFF', '#34C759', '#FF9500', '#AF52DE', '#FF2D55', '#00C7BE', '#FFCC00', '#5856D6', '#32ADE6', '#FF3B30', '#A2845E', '#30B0C7', '#8E8E93'];
-  function uniqueActs() {
-    const acts = (S.schedule && S.schedule.acts) || []; let changed = false;
-    const used = new Set();
-    acts.forEach((a) => { if (a.kind === 'free') return; const v = actView(a.id); if (a.kind === 'lesson' || v.group || isT(a.id)) used.add(fam(v.color)); });
-    acts.forEach((a) => {
-      if (a.kind === 'free' || a.kind === 'lesson' || a.groupId || isT(a.id)) return;
-      if (!used.has(fam(a.color))) { used.add(fam(a.color)); return; }
-      const c = FREE.find((x) => !used.has(fam(x))); if (!c) return;
-      a.color = c; used.add(fam(c)); changed = true;
-    });
-    if (changed) save();
-  }
-  const P = PAGES.schedule, _r = P && P.render;
-  if (_r) P.render = function () { try { uniqueActs(); } catch (e) { /* colors stay */ } return _r.apply(this, arguments); };
 }
 // the button under "How it's split": per currency (free dollars do not cover a so'm goal, and the other way round)
 window.f3TakeBtn = function () {
