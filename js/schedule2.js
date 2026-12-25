@@ -61,7 +61,7 @@ function schC(id) {
   const pic = (k) => `<img class="s2-ic" src="icons/sch/${k}.png" alt="" width="30" height="30" decoding="sync" draggable="false">`;
   const picK = (n, d) => { const x = ICONS.find(([r]) => r.test(n || '')); return x ? x[1] : d; }, picOf = (n, d) => pic(picK(n, d));
   // Slim lines (25 Dec, his pick): time on the left, one line for each part. Leave home and Go home are lines of their own, paler and lower;
-  // parts of one block stand close together. Free time is only a thin line.
+  // parts of one block stand close together. Free time is a white block of the same shape.
   function card(b, di) {
     const a = act(b.a), hol = brk(b, di), now = nowMin(), cur = !hol && isNow(di) && now >= b.f && now < endOf(b), over = !hol && hits(on(di), b.f, endOf(b), [b.id]).length; let t = b.f;
     const rows = b.p.map((p, i) => { const f = t, here = cur && now >= f && now < f + p.m; t += p.m;
@@ -69,7 +69,7 @@ function schC(id) {
       return `<span class="st${p.main ? ' m' : ''}${here ? ' here' : ''}"><time class="num">${ck(f)}</time><span class="bx">${p.main ? picOf(a.n, a.les ? 'board' : 'cal') : isTr(p) ? pic(i === b.p.length - 1 ? 'house' : 'bus') : picOf(p.n, 'clock')}<span class="tx"><b>${esc(label(b, i))}</b>${tag ? `<span>${tag}</span>` : ''}</span><em class="num">${here ? `${du(f + p.m - now)} left` : du(p.m)}</em>${here ? `<u style="width:${((now - f) / p.m * 100).toFixed(1)}%"></u>` : ''}</span></span>`; }).join('');
     return `<button class="s2-c${hol ? ' hol' : ''}" style="${schVar(hol ? '#E6E8ED' : a.c)}" data-act="s2-edit" data-id="${b.id}" data-hold="${b.id}" aria-label="${esc(a.n)} ${range(b.f, endOf(b))}${hol ? ', ' + esc(hol) : ''}${over ? ', overlaps' : ''}">${rows}</button>`;
   }
-  const gapRow = (g, di) => { const n = nowMin(), cur = isNow(di) && n >= g[0] && n < g[1]; return `<button class="s2-c free" data-act="s2-gap" data-v="${di}|${g[0]}|${g[1]}|${WO}" aria-label="Free ${range(g[0], g[1])}, add something"><span class="st${cur ? ' here' : ''}"><time class="num">${ck(g[0])}</time><span class="fx num">Free ${cur ? `${du(g[1] - n)} more` : du(g[1] - g[0])}</span></span></button>`; };
+  const gapRow = (g, di) => { const n = nowMin(), cur = isNow(di) && n >= g[0] && n < g[1]; return `<button class="s2-c free" data-act="s2-gap" data-v="${di}|${g[0]}|${g[1]}|${WO}" aria-label="Free ${range(g[0], g[1])}, add something"><span class="st${cur ? ' here' : ''}"><time class="num">${ck(g[0])}</time><span class="bx"><i class="pl" aria-hidden="true"></i><span class="tx"><b>Free time</b></span><em class="num">${cur ? `${du(g[1] - n)} left` : du(g[1] - g[0])}</em></span></span></button>`; };
   const holBox = () => { try { const h = window.holRow ? holRow() : ''; return h ? `<div class="hol-wrap">${h}</div>` : ''; } catch (e) { return ''; } };
   window.dayBody = function (di) { // also used by the day pager in schedule.js
     const l = on(di), g = gaps(di), free = g.reduce((s, x) => s + x[1] - x[0], 0);
