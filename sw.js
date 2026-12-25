@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever the app files change so phones pick up the update:
 // the new worker installs, takes over, and the open app reloads into the new version.
-const VERSION = 'budget-v88';
+const VERSION = 'budget-v89';
 const SHARE = 'budget-share'; // a picture or message shared to Budget, until the app picks it up
 const SHELL = [
   './',
@@ -74,6 +74,22 @@ const SHELL = [
   './fonts/inter-latin-ext.woff2',
   './fonts/inter-cyrillic.woff2',
   './fonts/inter-cyrillic-ext.woff2',
+  './icons/sch/cap.png',
+  './icons/sch/book.png',
+  './icons/sch/board.png',
+  './icons/sch/kids.png',
+  './icons/sch/paper.png',
+  './icons/sch/gym.png',
+  './icons/sch/bus.png',
+  './icons/sch/house.png',
+  './icons/sch/plate.png',
+  './icons/sch/shelf.png',
+  './icons/sch/cup.png',
+  './icons/sch/medic.png',
+  './icons/sch/bag.png',
+  './icons/sch/work.png',
+  './icons/sch/cal.png',
+  './icons/sch/clock.png',
   './icons/cat/bills.png',
   './icons/cat/business.png',
   './icons/cat/clothes.png',

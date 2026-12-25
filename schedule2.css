@@ -112,3 +112,21 @@
 .s2-wk .bk b.sm{font-size:10.500px;letter-spacing:-.2px}
 .s2-tw.two{flex-wrap:wrap;padding-right:16px}.s2-tw.two span{flex:1 0 100%}.s2-tw.two button{flex:1;background:#ffffff80}.s2-tw.two .ok{background:#fff}
 .lt-right:has(.s2-mvb){display:flex;align-items:center;gap:8px}.s2-mvb{width:40px;height:44px;display:grid;place-items:center;border-radius:13px;color:var(--text-2)}.s2-mvb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.s2-sum{min-height:30px}
+
+/* 25 Dec, slim lines: time on the left, one line for each part, pictures from Gemini */
+.s2-ic,.s2-use .s2-ic{display:block;flex:none;width:30px;height:30px;border-radius:0;background:none;box-shadow:none;object-fit:contain;pointer-events:none}
+.s2-c,.s2-c:active,.s2-c.free,.s2-c.free:active{display:block;margin:0 0 6px;padding:0;border-radius:14px;background:none;box-shadow:none;filter:none}.s2-c:before{display:none}
+.s2-c .st,.s2-c .st+.st{display:grid;grid-template-columns:43px minmax(0,1fr);gap:10px;align-items:center;min-height:0;padding:0}.s2-c .st+.st{margin-top:2px}
+.s2-c time{font-size:14px;text-align:right;color:var(--text-2)}.s2-c .m time{font-size:15px;font-weight:600;color:var(--text)}.s2-c .here time{font-weight:650;color:#D70015}
+.s2-c .bx{position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;min-height:34px;padding:3px 13px 3px 12px;border-radius:5px;background:color-mix(in srgb,var(--c) 42%,#fff);color:#1c1c1e}
+.s2-c .m .bx{min-height:46px;background:var(--c);color:var(--t)}
+.s2-c .st:first-child .bx{border-top-left-radius:14px;border-top-right-radius:14px}.s2-c .st:last-child .bx{border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+.s2-c .bx .s2-ic{width:24px;height:24px;margin:0 3px}.s2-c .m .bx .s2-ic{width:32px;height:32px;margin:0 -1px}
+.s2-c .bx .tx{flex:1;min-width:0}.s2-c .bx .tx>span{display:flex;gap:5px;margin:1px 0 3px}.s2-c .bx b{display:block;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.500px;font-weight:500;letter-spacing:-.01em}.s2-c .m .bx b{font-size:16.500px;font-weight:600}
+.s2-c .bx em,.s2-c .here .bx em{flex:none;padding:0;border-radius:0;background:none;color:inherit;font-size:14px;font-weight:500}.s2-c .m .bx em{font-weight:550}.s2-c .here .bx em{font-weight:650}
+.s2-c .bx q{flex:none;margin:0;padding:0 7px;line-height:18px;border-radius:6px}.s2-c .bx u{position:absolute;left:0;bottom:0;height:3px;background:#D70015}
+.s2-c:active .bx{filter:brightness(.95)}
+.s2-c.free .st{min-height:34px}.s2-c.free time{color:#1a7f37}.s2-c.free .fx{display:flex;align-items:center;gap:10px;padding-left:12px;font-size:14px;font-weight:550;color:#1a7f37}.s2-c.free .fx:after{content:"";flex:1;border-top:1.500px dashed #8fcfa1}.s2-c.free:active .fx{opacity:.6}
+.s2-c.hol .bx b{text-decoration:line-through;text-decoration-thickness:1px}
+.s2-wk .bk .s2-ic{width:17px;height:17px}.s2-wk .bk .m .s2-ic{width:24px;height:24px}
+.s2-use .s2-ic{width:34px;height:34px}.s2-use div{grid-template-columns:36px minmax(0,1fr) auto;min-height:58px}.s2-use div+div:before{left:50px}
