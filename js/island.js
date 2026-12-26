@@ -13,7 +13,9 @@
     try {
       const o = { headers: { 'x-island-key': key }, signal: c.signal, cache: 'no-store' };
       if (body) { o.method = 'POST'; o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(body); }
-      const r = await fetch(AT + path, o);
+      let r;
+      try { r = await fetch(AT + path, { ...o, targetAddressSpace: 'loopback' }); } // Chrome's word for "this phone itself"
+      catch (x) { if (!/targetAddressSpace/.test(String(x && x.message))) throw x; r = await fetch(AT + path, o); } // an older Chrome does not know the word
       if (!r.ok) throw new Error('island ' + r.status);
       return await r.json();
     } finally { clearTimeout(t); }
@@ -31,10 +33,16 @@
   }
   const ok = (e) => e && /^isl[a-z0-9]{6,24}$/.test(e.id) && Number.isFinite(e.sum) && e.sum >= 1 && e.sum <= 999999999999;
 
+  // Chrome's own permission "connect to apps on this device": granted, prompt (not asked yet), denied, or '' (a Chrome without this rule)
+  async function allowed() {
+    for (const name of ['loopback-network', 'local-network-access']) try { return (await navigator.permissions.query({ name })).state; } catch (e) { /* not known here */ }
+    return '';
+  }
   let busy = false;
   async function fetchNew(key) {
     if (busy || !key) return; busy = true;
     try {
+      if (/prompt|denied/.test(await allowed())) return; // never a surprise question when Budget opens: only the Link button asks
       const l = ((await ask('/list', key)).entries || []).filter(ok);
       const had = new Set(got()), fresh = l.filter((e) => !had.has(e.id) && !S.tx.some((t) => t.id === e.id));
       if (fresh.length) {
@@ -50,11 +58,35 @@
   }
   let sent = '';
 
-  async function takeLink() {
+  /* 27 Dec: linking has its own sheet. Chrome asks its question after a tap, and if the link fails the sheet says exactly why. */
+  let linkKey = '', linking = false;
+  const SAY = {
+    start: ['Link Island to Budget', 'Tap the button. If Chrome asks to connect to apps or devices, tap Allow (Разрешить).', 'Link now'],
+    wait: ['Linking…', 'If Chrome asks to connect to apps or devices, tap Allow (Разрешить).', ''],
+    prompt: ['Not allowed yet', 'Tap the button again. When Chrome asks, tap Allow (Разрешить).', 'Try again'],
+    denied: ['Chrome blocks it', '1. Tap the small icon on the left of the address, at the top of Chrome.<br>2. Open Permissions (Разрешения).<br>3. Allow the one about apps on this device or the local network.<br>4. Come back here and tap the button.<br><br><b>Never tap “Delete data” (Удалить данные) there: it would erase your Budget.</b> If you do not see the permission, stop and send a screenshot to Claude.', 'Try again'],
+    old: ['This link is old', 'Open Island and tap Link to Budget again.', ''],
+    off: ['Island did not answer', 'Chrome allows it, but Island is not running. Open Island, check that it is on, and tap Link to Budget again.', 'Try again'],
+  };
+  function show(k) { // always the same <h3>: the sheet then changes its text in place, and Back closes it
+    const [t, p, b] = SAY[k];
+    openSheet(`<div class="sheet-head"><span></span><h3>Link Island</h3><button data-act="close-sheet">Close</button></div><div class="sheet-body" data-island="${k}"><p style="font-size:19px;font-weight:700;margin:2px 2px 6px">${t}</p><p style="font-size:16px;line-height:1.5;margin:4px 2px 18px">${p}</p>${b ? `<button class="btn" data-act="island-link">${b}</button>` : ''}</div>`);
+  }
+  async function linkNow() {
+    if (linking || !linkKey) return; linking = true; const key = linkKey; show('wait');
+    let k = 'done';
+    try { await ask('/setup', key, { ...setup(), first: true }); put(KEY_AT, key); }
+    catch (e) { const a = await allowed(); k = /island 401/.test(e.message) ? 'old' : a === 'denied' || a === 'prompt' ? a : 'off'; }
+    linking = false;
+    const open = document.querySelector('[data-island]');
+    if (k === 'done') { if (open) closeSheet(); toast('Island is linked'); setTimeout(() => fetchNew(key), 1500); }
+    else if (open) show(k); else toast(SAY[k][0]);
+  }
+  ACTIONS['island-link'] = linkNow;
+  function takeLink() {
     const m = /^#island=([0-9a-f]{48})$/.exec(location.hash); if (!m) return;
-    history.replaceState(history.state, '', location.pathname + location.search);
-    try { await ask('/setup', m[1], { ...setup(), first: true }); put(KEY_AT, m[1]); whenOpen(() => toast('Island is linked')); fetchNew(m[1]); }
-    catch (e) { whenOpen(() => toast('Island did not answer. If Chrome asks, tap Allow, then link again')); }
+    history.replaceState(history.state, '', location.pathname + location.search); linkKey = m[1];
+    whenOpen(async () => { if (/prompt|denied/.test(await allowed())) show('start'); else { show('wait'); linkNow(); } });
   }
   const look = () => { if (!document.hidden) { fetchNew(get(KEY_AT)); setTimeout(() => { if (!document.hidden) fetchNew(get(KEY_AT)); }, 7000); } }; // (twice: an entry waits 6 seconds in Island for Undo)
   const begin = () => checked.then(() => setTimeout(() => { takeLink(); look(); }, 300));
