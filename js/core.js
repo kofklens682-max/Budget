@@ -752,7 +752,8 @@ function ask({ title, msg, ok = 'OK', destructive = false, cancel = 'Cancel', al
     $('#dialog-root').appendChild(wrap);
     const ov = $('.overlay', wrap), d = $('.dlg', wrap);
     requestAnimationFrame(() => requestAnimationFrame(() => { ov.classList.add('show'); d.classList.add('show'); }));
-    const done = (v) => { ov.classList.remove('show'); d.classList.remove('show'); setTimeout(() => wrap.remove(), 350); resolve(v); };
+    let lay = null; const done = (v) => { if (window.Layers) Layers.drop(lay); ov.classList.remove('show'); d.classList.remove('show'); setTimeout(() => wrap.remove(), 350); resolve(v); };
+    if (window.Layers) lay = Layers.add(() => done(false), { el: wrap }); // 28 Dec: Back = Cancel
     wrap.addEventListener('click', (e) => {
       e.stopPropagation();
       const b = e.target.closest('button');
@@ -834,6 +835,7 @@ function pinPad({ title, sub, onDone, onCancel, onForgot }) {
   root.querySelector('.lock').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
   const onKey = (e) => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); };
   document.addEventListener('keydown', onKey);
+  if (window.Layers) Layers.add(() => press('cancel'), { hold: !onCancel, el: root.querySelector('.lock') }); // 28 Dec: Back = Cancel; the lock itself never closes
   return ctrl;
 }
 let locked = false;

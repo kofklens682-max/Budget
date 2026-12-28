@@ -32,11 +32,19 @@
   document.addEventListener('DOMContentLoaded', () => enhance());
 
   let W = null; // the open picker
-  function close() { if (!W) return; const w = W; W = null; w.el.classList.remove('show'); setTimeout(() => w.el.remove(), 380); }
+  function close() { if (!W) return; const w = W; W = null; if (window.Layers) Layers.drop(w.lay); w.el.classList.remove('show'); setTimeout(() => w.el.remove(), 380); }
   function commit(v) { const w = W; if (!w) return; w.inp.value = v; if (w.inp._dpb) { w.inp._dpb.textContent = label(w.inp); w.inp._dpb.classList.toggle('empty', !v); } fire(w.inp); }
+  // 28 Dec: pull the calendar down to close it, like every other pop-up (the wheels keep their own scroll)
+  function pull(el) {
+    const card = el.firstElementChild; let y0 = null, dy = 0;
+    el.addEventListener('touchstart', (e) => { y0 = e.target.closest('.dp-wh') ? null : e.touches[0].clientY; dy = 0; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (e.cancelable) e.preventDefault(); if (dy > 6) { card.style.transition = 'none'; card.style.transform = `translateY(${dy}px)`; } }, { passive: false });
+    const up = () => { if (y0 === null) return; y0 = null; card.style.transition = ''; card.style.transform = ''; if (dy > 70) close(); };
+    el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+  }
   function shell(inner) {
     const el = document.createElement('div'); el.className = 'dp-wrap'; el.innerHTML = `<div class="dp-card" role="dialog">${inner}</div>`;
-    document.body.appendChild(el); void el.offsetHeight; requestAnimationFrame(() => el.classList.add('show')); return el;
+    document.body.appendChild(el); pull(el); void el.offsetHeight; requestAnimationFrame(() => el.classList.add('show')); return el;
   }
   /* ---------- the month calendar ---------- */
   function calHtml(w) {
@@ -54,7 +62,7 @@
   }
   function openCal(inp) {
     const d = parse(inp.value) || parse(inp.max && inp.max < isoD(new Date()) ? inp.max : '') || new Date();
-    W = { inp, y: d.getFullYear(), m: d.getMonth() }; W.el = shell(calHtml(W)); W.el._kind = 'cal';
+    W = { inp, y: d.getFullYear(), m: d.getMonth() }; W.el = shell(calHtml(W)); W.el._kind = 'cal'; W.lay = window.Layers && Layers.add(close, { el: W.el });
   }
   /* ---------- wheels (time, birthday) ---------- */
   const IH = 36; // one row of a wheel
@@ -72,6 +80,7 @@
     }
     W = { inp, read, vals: {} };
     W.el = shell(`<div class="dp-title">${inp.type === 'time' ? 'Time' : 'Birthday'}</div><div class="dp-whs">${html}</div><div class="dp-foot">${inp.type === 'time' || !inp.value ? '<span></span>' : '<button data-dpclear>Clear</button>'}<button class="strong" data-dpok>Done</button></div>`);
+    W.lay = window.Layers && Layers.add(close, { el: W.el });
     W.el.querySelectorAll('.dp-wh').forEach((wh) => {
       const on = wh.querySelector('.on') || wh.firstElementChild, k = wh.dataset.dpwh; W.vals[k] = +on.dataset.v;
       wh.scrollTop = [...wh.children].indexOf(on) * IH;
@@ -97,7 +106,7 @@
     if (q('[data-dpclear]')) { commit(''); return close(); }
     if (q('[data-dpclose]')) return close();
   }, true);
-  // the phone's back button / Escape closes the picker first
+  // Escape closes the picker first (the phone's Back: js/layers.js)
   document.addEventListener('keydown', (e) => { if (W && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
   window.dpEnhance = enhance; window.dpClose = close; window.dpOpen = () => !!W;
 })();

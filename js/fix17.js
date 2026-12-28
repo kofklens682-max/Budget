@@ -23,7 +23,7 @@ function f17MenuOpen() {
   const r = btn.getBoundingClientRect(), m = document.createElement('div'); m.className = 'fm-menu'; m.setAttribute('role', 'menu');
   m.style.top = Math.round(r.bottom + 8) + 'px'; m.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
   m.style.maxHeight = Math.max(200, Math.round(window.innerHeight - r.bottom - 120)) + 'px';
-  m.innerHTML = f17MenuHtml(); document.body.appendChild(m); F17.el = m; UI.hFilter = true; btn.classList.add('on');
+  m.innerHTML = f17MenuHtml(); document.body.appendChild(m); F17.el = m; F17.lay = window.Layers && Layers.add(() => f17MenuClose(), { el: m }); UI.hFilter = true; btn.classList.add('on');
   m.addEventListener('click', (e) => {
     const b = e.target.closest('.fm-i'); if (!b) return; const k = b.dataset.fm, v = b.dataset.v;
     if (k === 'clear') { if (UI.hType === 'transfer') UI.hType = 'all'; UI.hCur = 'all'; UI.hAcc = 'all'; UI.hGroup = 'all'; }
@@ -39,7 +39,7 @@ function f17MenuOpen() {
   });
 }
 function f17MenuClose(now) {
-  const m = F17.el; if (!m) return; F17.el = null; UI.hFilter = false;
+  const m = F17.el; if (!m) return; F17.el = null; UI.hFilter = false; if (window.Layers) Layers.drop(F17.lay);
   const btn = document.querySelector('.hfbtn'); if (btn) btn.classList.remove('on');
   if (now) { m.remove(); return; }
   m.classList.add('out'); m.style.pointerEvents = 'none'; setTimeout(() => m.remove(), 240);
@@ -64,7 +64,7 @@ window.addEventListener('popstate', () => { const h = document.querySelector('.s
 
 /* ---------- start-up: copy before the update, and the damaged-data message ---------- */
 setTimeout(() => { try {
-  const V = 'budget-v86';
+  const V = 'budget-v94';
   if (localStorage.getItem('app-ver-seen-budget') !== V) { if (typeof keepCopy === 'function') keepCopy('before', 'Before the update'); localStorage.setItem('app-ver-seen-budget', V); }
   if (window.quickBad && typeof ask === 'function') {
     const ok = S.tx.length > 0 || S.goals.length > 0;

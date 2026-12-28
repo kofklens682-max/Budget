@@ -16,7 +16,8 @@
       w.innerHTML = `<div class="mo-ask-s"></div><div class="mo-ask-b" role="dialog" aria-modal="true"><div class="mo-ask-box"><b>${title || 'Discard changes?'}</b><span>${text || 'What you typed in this form will be lost.'}</span><button type="button" data-v="1" class="red">${yes || 'Discard'}</button></div><div class="mo-ask-box"><button type="button" data-v="0">Keep editing</button></div></div>`;
       document.body.appendChild(w);
       void w.offsetHeight; requestAnimationFrame(() => w.classList.add('show'));
-      const done = (v) => { w.classList.remove('show'); setTimeout(() => w.remove(), 340); asking = null; res(v); };
+      let lay = null; const done = (v) => { if (window.Layers) Layers.drop(lay); w.classList.remove('show'); setTimeout(() => w.remove(), 340); asking = null; res(v); };
+      if (window.Layers) lay = Layers.add(() => done(false), { el: w }); // Back = Keep editing
       w.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); const b = e.target.closest('button'); if (b) done(b.dataset.v === '1'); else if (e.target.classList.contains('mo-ask-s')) done(false); }, true);
       w.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     });
